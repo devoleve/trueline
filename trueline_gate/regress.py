@@ -617,7 +617,8 @@ def gate(folder: str, state: Path = STATE, k: int = K, tolerance: float = TOLERA
                          "inside tolerance. Both are reported for completeness, not as the reason.")
     else:
         verdict_basis = ""
-    return {"verdict_basis": verdict_basis, "diagnosis_instrument": diagnosis_instrument,
+    return {"verdict_basis": verdict_basis, "rename_note": rename_note,
+            "diagnosis_instrument": diagnosis_instrument,
             "snap": snap, "baseline": baseline, "deltas": deltas, "regressed": regressed,
             "paired": paired, "alpha": alpha, "auto": auto, "latency": latency,
             "latency_factor": latency_factor, "k": k,
