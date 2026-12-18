@@ -27,7 +27,7 @@ inputs:
     required: false
     default: "true"
   baseline-ref:
-    description: "Read the baseline from this git ref, e.g. origin/main. Defaults to origin/<base branch> on a pull request."
+    description: "Read the baseline from this git ref, e.g. origin/main. Defaults to origin/<base branch> on a pull request. Use `none` when the job builds its own baseline."
     required: false
     default: ""
   install:

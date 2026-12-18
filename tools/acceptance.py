@@ -158,7 +158,7 @@ def stranger_checks(runner: Runner, bin_dir: Path, work: Path) -> None:
                 "INPUT_STATE": str(ROOT / "fixtures" / "baseline"),
                 "INPUT_TOLERANCE": "0.05", "INPUT_FULL": "false",
                 "INPUT_FAIL_ON_REGRESSION": "false", "INPUT_INSTALL": "false",
-                "INPUT_BASELINE_REF": "", "INPUT_REPORT": ""}
+                "INPUT_BASELINE_REF": "none", "INPUT_REPORT": ""}
     env = {**os.environ, **base_env, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
     a = subprocess.run(["bash", str(script)], capture_output=True, text=True, env=env)
     check("the action returns 0 on a pass", a.returncode == 0 and "verdict=pass" in a.stdout,

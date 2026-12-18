@@ -75,6 +75,8 @@ jobs:
           folder: fixtures/quotes
           state: fixtures/.trueline-ci
           install: "false"
+          # this job builds its own baseline, so there is no base branch to compare against
+          baseline-ref: none
       - name: The action fails the build when it did move
         id: moved
         uses: ./
@@ -83,6 +85,7 @@ jobs:
           folder: fixtures/quotes-imported
           state: fixtures/.trueline-ci
           install: "false"
+          baseline-ref: none
       - name: Assert the action failed the build
         run: test "${{ steps.moved.outcome }}" = "failure"
 

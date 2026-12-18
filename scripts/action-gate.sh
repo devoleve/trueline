@@ -14,9 +14,17 @@ full="${INPUT_FULL:-false}"
 fail_on_regression="${INPUT_FAIL_ON_REGRESSION:-true}"
 install="${INPUT_INSTALL:-true}"
 baseline_ref="${INPUT_BASELINE_REF:-}"
+if [ "$baseline_ref" = "none" ]; then
+  # The caller built its own baseline in this job, so there is no base branch to compare
+  # against and none is looked for. This is for testing the action itself, not for gating a
+  # pull request; a pull request with no base ref still fails closed below.
+  echo "note: baseline-ref=none, so this run compares against the baseline in ${INPUT_STATE:-.trueline} only"
+  baseline_ref=""
+  no_base_ref=1
+fi
 # On a pull request the branch carries the corpus change. Compare against the base branch
 # unless the caller says otherwise, or the gate reads a baseline that already contains it.
-if [ -z "$baseline_ref" ] && [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
+if [ -z "$baseline_ref" ] && [ -z "${no_base_ref:-}" ] && [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
   baseline_ref="origin/${GITHUB_BASE_REF}"
 fi
 
@@ -37,7 +45,14 @@ if [ -n "$baseline_ref" ]; then
   # passes a corpus that moved. That is the failure this action exists to prevent, so it
   # fails closed: fetch the ref, and if it still is not there, stop with an error.
   if ! git cat-file -e "${baseline_ref}^{commit}" 2>/dev/null; then
-    git fetch --quiet --no-tags origin "+${baseline_ref#origin/}:${baseline_ref}" 2>/dev/null || true
+    # origin/<branch> is a remote-tracking ref: fetch it by its full name, and also try the
+    # pull-request base ref, which is what a merge-commit checkout actually has
+    git fetch --quiet --no-tags origin \
+        "+refs/heads/${baseline_ref#origin/}:refs/remotes/${baseline_ref}" 2>/dev/null || true
+    if ! git cat-file -e "${baseline_ref}^{commit}" 2>/dev/null && [ -n "${GITHUB_BASE_REF:-}" ]; then
+        git fetch --quiet --no-tags origin \
+            "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}" 2>/dev/null || true
+    fi
   fi
   if ! git cat-file -e "${baseline_ref}^{commit}" 2>/dev/null; then
     echo "::error::the base ref ${baseline_ref} is not in this checkout, so there is nothing to compare against. Fetch it (actions/checkout with fetch-depth: 0) or pass baseline-ref explicitly."
