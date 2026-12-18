@@ -276,6 +276,10 @@ def init(folder: str, limit: int = 0, state: Path = STATE, force: bool = False,
         "k": K, "bm25": {"k1": BM25_K1, "b": BM25_B}, "arms": {arm: {"recall@k": s["recall@k"], "passed": s["passed"], "n": s["n"]}
                          for arm, s in scored.items()},
         "per_question": scored["C"]["per"], "doc_ids": [d["id"] for d in snap["docs"]],
+        # a hash of each document's text, so the gate can tell a rename from a deletion:
+        # the id is derived from the path, so a rename changes the id and nothing else
+        "doc_hashes": {d["id"]: hashlib.sha1(d["text"].strip().encode("utf-8")).hexdigest()
+                       for d in snap["docs"]},
         # recorded only when this baseline actually contains dense arms, so a lexical
         # baseline stays comparable on any machine
         "embedder": embedder if full else None,
@@ -416,6 +420,22 @@ def gate(folder: str, state: Path = STATE, k: int = K, tolerance: float = TOLERA
     added = [d for d in snap["docs"] if d["id"] not in base_ids]
     removed = [i for i in baseline["doc_ids"] if i not in now_ids]
 
+    # A removed id whose text still exists under a new id is a rename, not a deletion: the
+    # question follows its content. Anything else is the ground truth leaving the corpus.
+    now_hashes = {d["id"]: hashlib.sha1(d["text"].strip().encode("utf-8")).hexdigest()
+                  for d in snap["docs"]}
+    by_hash = {}
+    for did, h in now_hashes.items():
+        if did not in base_ids:
+            by_hash.setdefault(h, did)
+    base_hashes = baseline.get("doc_hashes") or {}
+    renamed = {old_id: by_hash[h] for old_id, h in base_hashes.items()
+               if old_id in removed and h in by_hash}
+    if renamed:
+        dev_qs = [dict(q, sources=[renamed.get(s, s) for s in q.get("sources", [])])
+                  for q in dev_qs]
+    lost = [q for q in dev_qs if q.get("sources") and not (set(q["sources"]) & now_ids)]
+
     # A different embedding backend is a different instrument, not a regression: the dense
     # arms cannot be compared at all, so they are dropped from this run and the gate says
     # which ones it skipped. Failing here would make the first gate anyone runs against a
@@ -518,6 +538,25 @@ def gate(folder: str, state: Path = STATE, k: int = K, tolerance: float = TOLERA
                               "now": now_n, "added_mentions": mentions})
         else:
             unexplained.append((q, arm))
+    # A question whose source document is gone is not a statistical question. The paired test
+    # asks "is this change distinguishable from noise"; this asks whether the ground truth is
+    # still in the corpus. Only the second is a fact, so it fails here regardless of p and of
+    # the aggregate tolerance. A rename is not this: it was followed above.
+    if renamed:
+        rename_note = (f"{len(renamed)} document(s) were renamed rather than removed: their text is "
+                       f"still in the corpus under a new path, so the questions that came from them "
+                       f"followed the content instead of failing")
+    else:
+        rename_note = ""
+    if lost:
+        for q in lost:
+            regressed.append((q, "C"))
+        failures.append(f"{len(lost)} question(s) lost their source document: "
+                        f"{', '.join(q['id'] for q in lost[:5])}"
+                        f"{'...' if len(lost) > 5 else ''}. That is the ground truth leaving the "
+                        f"corpus, not a retrieval change, so it fails whatever the statistics say. "
+                        f"Restore the note, or retire the question with `trueline init --force`.")
+
     regressed = unexplained
 
     # The decision is the paired test or the aggregate, and nothing else. A question that

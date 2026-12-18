@@ -335,6 +335,67 @@ class ExternalRetrieverTest(unittest.TestCase):
         self.assertIn("different instrument", r.stdout + r.stderr)
 
 
+class NoteRemovedTest(unittest.TestCase):
+    """A question whose source document left the corpus is a corpus fact, not a coin flip."""
+
+    def _corpus(self, root: Path) -> None:
+        (root / "notes").mkdir(parents=True)
+        (root / "notes" / "retention.md").write_text(
+            "---\ndate: 2024-02-27\n---\nLog retention is thirty days and legal wants ninety.\n")
+        (root / "notes" / "deploys.md").write_text(
+            "---\ndate: 2024-03-04\n---\nDeploys leave from main once the gate is green.\n")
+        (root / "notes" / "oncall.md").write_text(
+            "---\ndate: 2024-03-11\n---\nOn-call handover is Monday at ten in the runbook channel.\n")
+
+    def test_deleting_the_source_note_fails_on_the_protocol_cause(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="trueline-removed-"))
+        self._corpus(root)
+        state = root / ".trueline"
+        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+                        "--folder", str(root / "notes")], check=True,
+                       stdout=subprocess.DEVNULL, cwd=ROOT)
+        questions = [json.loads(line) for line in
+                     (state / "questions.jsonl").read_text().splitlines() if line.strip()]
+        target = next(q for q in questions if q["family"] == "lexical")
+        source = target["sources"][0]
+        baseline = json.loads((state / "baseline.json").read_text())
+        path_by_id = {d["id"]: d["path"] for d in
+                      (json.loads(line) for line in
+                       (state / "corpus" / "documents.jsonl").read_text().splitlines() if line.strip())}
+        (root / "notes" / path_by_id[source]).unlink()
+
+        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+                            "--folder", str(root / "notes")], capture_output=True, text=True,
+                           cwd=ROOT)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("no longer in the corpus", r.stdout)
+        self.assertIn(target["id"], r.stdout)
+        self.assertTrue(baseline["per_question"][target["id"]]["pass"])
+
+    def test_renaming_the_source_note_does_not_fail(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="trueline-renamed-"))
+        self._corpus(root)
+        state = root / ".trueline"
+        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+                        "--folder", str(root / "notes")], check=True,
+                       stdout=subprocess.DEVNULL, cwd=ROOT)
+        questions = [json.loads(line) for line in
+                     (state / "questions.jsonl").read_text().splitlines() if line.strip()]
+        target = next(q for q in questions if q["family"] == "lexical")
+        source = target["sources"][0]
+        path_by_id = {d["id"]: d["path"] for d in
+                      (json.loads(line) for line in
+                       (state / "corpus" / "documents.jsonl").read_text().splitlines() if line.strip())}
+        old = root / "notes" / path_by_id[source]
+        old.rename(old.with_name("renamed-" + old.name))
+
+        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+                            "--folder", str(root / "notes")], capture_output=True, text=True,
+                           cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("renamed", r.stdout.lower())
+
+
 class CountingAgreementTest(unittest.TestCase):
     """A counting question asked at init must still be answerable at gate."""
 

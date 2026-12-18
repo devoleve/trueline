@@ -147,6 +147,8 @@ def cmd_gate(a) -> int:
         elif not g.get("dense_note"):
             print("  auto  lexical only: this baseline has no dense arms to compare against. "
                   "`trueline init --full` stores them, then the dense and hybrid arms are gated too")
+    if g.get("rename_note"):
+        print(f"  note  {g['rename_note']}")
     if g.get("verdict_basis"):
         print(f"  note  {g['verdict_basis']}")
     if g.get("diagnosis_instrument"):
