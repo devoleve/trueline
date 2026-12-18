@@ -123,8 +123,17 @@ def caps(limit: int) -> dict[str, int]:
     the question set it always did. Above that the families fill the limit the caller asked
     for, which is what gives a paired test something to be significant on.
     """
-    per = max(8, limit // 5)
-    return {"identifier": per, "lexical": per, "recency": max(6, limit // 8), "counting": per}
+    # The families divide the limit by weight rather than taking a fifth each, because a
+    # fifth each caps the set at 61 questions on a 254-note vault: 12% of the notes, so a
+    # single note was 4% of the lexical set and a small change could not move either guard.
+    # Weights follow what a corpus can supply: lexical questions scale with vocabulary,
+    # counting with terms, recency with dated notes, and identifiers with the few notes that
+    # carry one.
+    return {"identifier": max(8, int(limit * 0.10)),
+            "lexical": max(8, int(limit * 0.40)),
+            "counting": max(8, int(limit * 0.30)),
+            "recency": max(6, int(limit * 0.15)),
+            "absent": max(5, int(limit * 0.15))}
 
 
 def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:

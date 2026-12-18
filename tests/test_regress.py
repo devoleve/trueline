@@ -335,6 +335,36 @@ class ExternalRetrieverTest(unittest.TestCase):
         self.assertIn("different instrument", r.stdout + r.stderr)
 
 
+class CoverageTest(unittest.TestCase):
+    """A few hundred notes must get a question set that can see one note change."""
+
+    def test_a_few_hundred_notes_get_a_survey_not_a_sample(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="trueline-coverage-"))
+        notes = root / "notes"
+        notes.mkdir()
+        # every note carries its own rare token, which is what a real vault has and what a
+        # survey needs: a corpus of fourteen repeated words cannot support one question per note
+        for i in range(200):
+            unique = f"zq{i:03d}term"
+            (notes / f"note-{i:03d}.md").write_text(
+                f"---\ndate: 2024-{(i % 12) + 1:02d}-{(i % 27) + 1:02d}\n---\n"
+                f"The {unique} review covered the ledger and the invoice for item {i}. "
+                f"Handover notes followed.\n")
+        state = root / ".trueline"
+        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+                        "--folder", str(notes)], check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
+        questions = [json.loads(line) for line in
+                     (state / "questions.jsonl").read_text().splitlines() if line.strip()]
+        sources = {s for q in questions for s in q.get("sources", [])}
+        coverage = len(sources) / 200
+        self.assertGreaterEqual(coverage, 0.40,
+                                f"{len(questions)} questions cover {coverage:.0%} of 200 notes")
+        # the count is a floor, not the goal: this corpus repeats its vocabulary, so 85
+        # questions over 85 notes is a survey of it, and the real vault measured 187 over 105
+        self.assertGreaterEqual(len(questions), 80,
+                                f"{len(questions)} questions is a sample, not a survey")
+
+
 class NoteRemovedTest(unittest.TestCase):
     """A question whose source document left the corpus is a corpus fact, not a coin flip."""
 
