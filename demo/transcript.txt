@@ -4,42 +4,42 @@ corpus-v2: 110 documents, 30 restatements of 5 notes, 20 meeting notes, 1 remove
 
 $ trueline --state .trueline-demo init --folder demo/corpus-v1
 trueline init  demo/corpus-v1
-  61 documents, 25 questions (20 dev, 5 sealed, split a45176e200d9)
-  arm C  recall@5 1.00   10/10 pass
+  61 documents, 51 questions (42 dev, 9 sealed, split f1b59789c044)
+  arm C  recall@5 0.91   19/21 pass
   baseline stored in .trueline-demo/baseline.json, digest 61b4aec97a42
 
   next: commit the baseline, then run `trueline gate` in CI
 
 $ trueline --state .trueline-demo gate --folder demo/corpus-v1
 trueline gate  demo/corpus-v1
-  baseline 2026-12-18T17:01  61 docs  digest 61b4aec97a42
+  baseline 2026-12-19T00:24  61 docs  digest 61b4aec97a42
   now      61 docs  digest 61b4aec97a42  (+0, -0)
 
-  arm C  bm25           recall@5 1.00 -> 1.00   +0.00   ok
-  latency  median 0.08 ms -> 0.08 ms  0.96x  (reported only)
+  arm C  bm25           recall@5 0.91 -> 0.91   +0.00   ok
+  latency  median 0.03 ms -> 0.03 ms  0.96x  (reported only)
 
   paired  arm C  no question changed state
   note: the baseline was built from this exact corpus, so nothing has moved. On a pull request pass --baseline-ref <base branch>.
-  auto  lexical only: no embedding backend installed, so the dense arms are not gated. the `dense` extra (`pip install .[dense]`) adds them, offline after the first download
+  no dense baseline stored: run `trueline init --full` once on the model you trust, then gate --full compares against it
 
   no regression: every dev question that passed still passes
 
 $ trueline --state .trueline-demo gate --folder demo/corpus-v2
 trueline gate  demo/corpus-v2
-  baseline 2026-12-18T17:01  61 docs  digest 61b4aec97a42
+  baseline 2026-12-19T00:24  61 docs  digest 61b4aec97a42
   now      110 docs  digest c21d92dc7c2e  (+50, -1)
 
-  arm C  bm25           recall@5 1.00 -> 0.90   -0.10   FAIL
-  latency  median 0.08 ms -> 0.17 ms  2.04x  (reported only)
+  arm C  bm25           recall@5 0.91 -> 0.81   -0.10   FAIL
+  latency  median 0.03 ms -> 0.03 ms  1.14x  (reported only)
 
-  paired  arm C  1 broke, 0 recovered of 1 questions that changed state  p=0.500 (alpha 0.05)  not distinguishable from noise
-  auto  lexical only: no embedding backend installed, so the dense arms are not gated. the `dense` extra (`pip install .[dense]`) adds them, offline after the first download
+  paired  arm C  2 broke, 0 recovered of 2 questions that changed state  p=0.250 (alpha 0.05)  not distinguishable from noise; the aggregate guard is what failed this run
+  no dense baseline stored: run `trueline init --full` once on the model you trust, then gate --full compares against it
 
-  3 counting answer(s) moved because the corpus grew, which is arithmetic, not a regression: 4 to 24 (20 added notes mention it), 9 to 15 (6 added notes mention it), 9 to 15 (6 added notes mention it)
+  10 counting answer(s) moved because the corpus grew, which is arithmetic, not a regression: 4 to 24 (20 added notes mention it), 4 to 24 (20 added notes mention it), 9 to 15 (6 added notes mention it)
   re-baseline deliberately if the new counts are the ones you want to hold
 
-  1 of 20 dev questions regressed, 1 causes:
-     1  near-duplicate dilution    6 documents added since the baseline sit above the gold note and share 58%, 58%, 58% of their words with it
+  2 of 42 dev questions regressed, 1 causes:
+     2  near-duplicate dilution    6 documents added since the baseline sit above the gold note and share 58%, 58%, 58% of their words with it
 
   first failure:
     q-lexical-009  What did I write about legal and wants?
@@ -49,23 +49,16 @@ trueline gate  demo/corpus-v2
 
   exit 1: retrieval regressed against the stored baseline. `trueline explain <id>` for one question.
 
-$ trueline --state .trueline-demo explain q-lexical-009 --folder demo/corpus-v2
-trueline explain  q-lexical-009
-  question  What did I write about legal and wants?
-  answer    Log retention is 30 days, and legal wants 90.
-  gold      d47be4111b3  'Log retention notes' (2024-02-27)
+$ trueline --state .trueline-demo explain q-lexical-002 --folder demo/corpus-v2
+trueline explain  q-lexical-002
+  question  What did I write about order-91455 and reordered?
+  answer    Reordered the SSDs, ORDER-91455, two units this time.
+  gold      d151a56c3ef  'Order 91455' (2026-05-06)
   baseline  pass  rank 1
-  now       rank 7
+  now       rank 1
 
-  cause     near-duplicate dilution
-  6 documents added since the baseline sit above the gold note and share 58%, 58%, 58% of their words with it
-  fix       dedupe on ingest, keeping the newest copy of a near-identical note
-  basis     measured: the ranking-time version of this fix was tried and failed: collapsing near-identical threads after ranking did not recover recall, so the fix has to happen before indexing
-  source    a negative result from building this tool: collapsing near-identical threads after ranking did not recover recall
-
-  ranked above the gold note:
-    new  2026-12-19  Log retention notes
-    new  2026-12-20  Log retention notes
-    new  2026-12-21  Log retention notes
-    new  2026-12-22  Log retention notes
-    new  2026-12-23  Log retention notes
+  cause     unclear
+  checked 0 added documents above the gold note: none shares half its words with it, none carries 60% of the question's words, none is twice its length
+  fix       none yet: the cause is not one this tool can name
+  basis     protocol: no rule fired. What was checked is printed with the failure, so the next step is a measurement, not a guess
+  source    none

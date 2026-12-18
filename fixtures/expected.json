@@ -1,11 +1,11 @@
 {
   "corpus": "fixtures/quotes",
   "moved": "fixtures/quotes-imported",
-  "why": "a second shape the tool was not designed around: 24 short notes, no identifiers, no numbers, no dates in the prose, so the question set comes out lexical and counting only",
+  "why": "a second shape the tool was not designed around: short notes, no identifiers, no numbers, no dates in the prose, so the question set comes out lexical and counting only",
   "expected": {
     "init": {
       "documents": 24,
-      "questions": 17
+      "questions": 25
     },
     "gate_same_corpus": {
       "exit": 0,
@@ -15,13 +15,15 @@
       "exit": 1,
       "recall_after": 0.86,
       "causes": [
+        "tag list",
         "unclear"
-      ]
+      ],
+      "regressed": "2 of 22 dev questions"
     },
     "explain": {
       "question_family": "lexical",
       "mechanism": "unclear"
     }
   },
-  "note": "the moved corpus adds one tag note and one summary note per source note and renames one. The summary is the note's first 60% of words, which is what a half-finished digest import does to a vault: shorter documents score higher on the same terms and push the gold note out of the top 5. Measured on the deterministic question set; the earlier 0.86 came with a tag-list cause that only appeared under one hash seed and is gone."
+  "note": "the moved corpus adds one tag note and one summary note per source note and renames one. Measured on the deterministic question set at one question per document; the two causes are the tag note outranking the gold note and one case the checks cannot name."
 }

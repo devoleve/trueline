@@ -107,9 +107,9 @@ class FixtureCountsTest(unittest.TestCase):
             },
             "quotes": {
                     "documents": 24,
-                    "questions": 17,
-                    "dev": 11,
-                    "sealed": 6
+                    "questions": 25,
+                    "dev": 22,
+                    "sealed": 3
             }
     }
 
