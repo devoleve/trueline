@@ -1,9 +1,9 @@
 {
-  "created": "2026-12-17T20:31:14",
-  "folder": "/workspace/verbatim-repo/fixtures/quotes",
-  "digest": "b2b7d18c84ec",
-  "docs": 24,
-  "questions": 17,
+  "created": "2026-12-18T11:58:38",
+  "folder": "/workspace/verbatim2/fixtures/quotes",
+  "digest": "83736342d26b",
+  "docs": 30,
+  "questions": 21,
   "dev": [
     "q-lexical-001",
     "q-lexical-002",
@@ -13,19 +13,23 @@
     "q-lexical-006",
     "q-lexical-007",
     "q-counting-010",
-    "q-absent-015",
-    "q-absent-016",
-    "q-absent-017"
+    "q-counting-013",
+    "q-counting-016",
+    "q-absent-017",
+    "q-absent-018",
+    "q-absent-020",
+    "q-absent-021"
   ],
   "sealed": [
     "q-lexical-008",
     "q-counting-009",
     "q-counting-011",
     "q-counting-012",
-    "q-absent-013",
-    "q-absent-014"
+    "q-counting-014",
+    "q-counting-015",
+    "q-absent-019"
   ],
-  "split_digest": "4cab829be35d",
+  "split_digest": "69cc25683d9a",
   "k": 5,
   "arms": {
     "C": {
@@ -34,8 +38,8 @@
       "n": 7
     },
     "A": {
-      "recall@k": 0.286,
-      "passed": 2,
+      "recall@k": 0.143,
+      "passed": 1,
       "n": 7
     }
   },
@@ -54,6 +58,18 @@
     },
     "q-lexical-002": {
       "pass": true,
+      "rank": 1,
+      "answer_in_topk": true,
+      "top": [
+        "df281842393",
+        "ded2aba96b6",
+        "d900ffd39a9",
+        "d7b00e28173",
+        "d8f19548090"
+      ]
+    },
+    "q-lexical-003": {
+      "pass": true,
       "rank": 2,
       "answer_in_topk": true,
       "top": [
@@ -64,24 +80,12 @@
         "dac9b2d1533"
       ]
     },
-    "q-lexical-003": {
-      "pass": true,
-      "rank": 1,
-      "answer_in_topk": true,
-      "top": [
-        "d173ef36cc6",
-        "d900ffd39a9",
-        "d7b00e28173",
-        "db181f5bd19",
-        "d8f19548090"
-      ]
-    },
     "q-lexical-004": {
       "pass": true,
       "rank": 1,
       "answer_in_topk": true,
       "top": [
-        "d97e4c3fe5e",
+        "dcd5f772f60",
         "d900ffd39a9",
         "d7b00e28173",
         "d8f19548090",
@@ -93,30 +97,6 @@
       "rank": 1,
       "answer_in_topk": true,
       "top": [
-        "dbc26f14077",
-        "d900ffd39a9",
-        "d7b00e28173",
-        "d8f19548090",
-        "dac9b2d1533"
-      ]
-    },
-    "q-lexical-006": {
-      "pass": true,
-      "rank": 1,
-      "answer_in_topk": true,
-      "top": [
-        "dd476f69a8b",
-        "d900ffd39a9",
-        "d7b00e28173",
-        "d8f19548090",
-        "dac9b2d1533"
-      ]
-    },
-    "q-lexical-007": {
-      "pass": true,
-      "rank": 1,
-      "answer_in_topk": true,
-      "top": [
         "d7b00e28173",
         "d900ffd39a9",
         "d8f19548090",
@@ -124,31 +104,77 @@
         "d8dd6710531"
       ]
     },
+    "q-lexical-006": {
+      "pass": true,
+      "rank": 2,
+      "answer_in_topk": true,
+      "top": [
+        "df3e80ce1ba",
+        "dc3da4d51f6",
+        "d900ffd39a9",
+        "d7b00e28173",
+        "d8f19548090"
+      ]
+    },
+    "q-lexical-007": {
+      "pass": true,
+      "rank": 1,
+      "answer_in_topk": true,
+      "top": [
+        "d8f19548090",
+        "d900ffd39a9",
+        "d7b00e28173",
+        "dac9b2d1533",
+        "d8dd6710531"
+      ]
+    },
     "q-counting-010": {
       "pass": true,
-      "got": "4",
+      "got": "3",
+      "expected": "3",
+      "how": "count of notes containing 'close'"
+    },
+    "q-counting-013": {
+      "pass": false,
+      "got": "2",
       "expected": "4",
-      "how": "count of notes containing 'people'"
+      "how": "count of notes containing 'conversation'"
     },
-    "q-absent-015": {
-      "pass": null,
-      "note": "not gated: no model runs here"
-    },
-    "q-absent-016": {
-      "pass": null,
-      "note": "not gated: no model runs here"
+    "q-counting-016": {
+      "pass": true,
+      "got": "3",
+      "expected": "3",
+      "how": "count of notes containing 'whole'"
     },
     "q-absent-017": {
+      "pass": null,
+      "note": "not gated: no model runs here"
+    },
+    "q-absent-018": {
+      "pass": null,
+      "note": "not gated: no model runs here"
+    },
+    "q-absent-020": {
+      "pass": null,
+      "note": "not gated: no model runs here"
+    },
+    "q-absent-021": {
       "pass": null,
       "note": "not gated: no model runs here"
     }
   },
   "doc_ids": [
+    "de53dfadfda",
     "d97e4c3fe5e",
+    "d5197c6bdd5",
     "dbc26f14077",
+    "df281842393",
     "ded2aba96b6",
+    "de4c709030d",
     "dad58777ee4",
+    "df3e80ce1ba",
     "dc3da4d51f6",
+    "d71dc806eb8",
     "d38de9e7a79",
     "d8f19548090",
     "dac9b2d1533",
@@ -169,6 +195,6 @@
     "d212044ac54",
     "dcd5f772f60"
   ],
-  "embedder": "sentence-transformers:BAAI/bge-small-en-v1.5",
+  "embedder": "fastembed:BAAI/bge-small-en-v1.5",
   "per_question_full": {}
 }

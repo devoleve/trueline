@@ -1,17 +1,21 @@
-{"id": "q-lexical-001", "family": "lexical", "question": "What did I write about stops and whom?", "answer": "Three pianists, one of whom stops playing.", "sources": ["d8dd6710531"]}
-{"id": "q-lexical-002", "family": "lexical", "question": "What did I write about caught and receives?", "answer": "A family receives tapes of their own house and nobody is ever caught.", "sources": ["dc7972fe829"]}
-{"id": "q-lexical-003", "family": "lexical", "question": "What did I write about filmmaker and hundred?", "answer": "A filmmaker arrives in a town and does nothing for two hundred pages.", "sources": ["d173ef36cc6"]}
-{"id": "q-lexical-004", "family": "lexical", "question": "What did I write about room and marries?", "answer": "A daughter marries and the father is left with a room that is too quiet.", "sources": ["d97e4c3fe5e"]}
-{"id": "q-lexical-005", "family": "lexical", "question": "What did I write about doorway and happens?", "answer": "Two people stand very close in a doorway and nothing happens for a minute.", "sources": ["dbc26f14077"]}
-{"id": "q-lexical-006", "family": "lexical", "question": "What did I write about train and listen?", "answer": "Angels listen to people on a train and the listening is the plot.", "sources": ["dd476f69a8b"]}
-{"id": "q-lexical-007", "family": "lexical", "question": "What did I write about housekeeper and door?", "answer": "A housekeeper and a writer and a door that will not close.", "sources": ["d7b00e28173"]}
-{"id": "q-lexical-008", "family": "lexical", "question": "What did I write about children and politely?", "answer": "An old couple travel to see their children and are politely passed around.", "sources": ["dad58777ee4"]}
-{"id": "q-counting-009", "family": "counting", "question": "How many notes mention never?", "answer": "4", "sources": [], "method": "scan the corpus"}
-{"id": "q-counting-010", "family": "counting", "question": "How many notes mention people?", "answer": "4", "sources": [], "method": "scan the corpus"}
-{"id": "q-counting-011", "family": "counting", "question": "How many notes mention nothing?", "answer": "3", "sources": [], "method": "scan the corpus"}
+{"id": "q-lexical-001", "family": "lexical", "question": "What did I write about pianists and playing?", "answer": "Three pianists, one of whom stops playing.", "sources": ["d8dd6710531"]}
+{"id": "q-lexical-002", "family": "lexical", "question": "What did I write about glass and honest?", "answer": "The last conversation through glass is the only honest scene in it.", "sources": ["df281842393"]}
+{"id": "q-lexical-003", "family": "lexical", "question": "What did I write about caught and ever?", "answer": "A family receives tapes of their own house and nobody is ever caught.", "sources": ["dc7972fe829"]}
+{"id": "q-lexical-004", "family": "lexical", "question": "What did I write about prose and returns?", "answer": "A man returns to the town he left and the prose will not let him settle.", "sources": ["dcd5f772f60"]}
+{"id": "q-lexical-005", "family": "lexical", "question": "What did I write about door and housekeeper?", "answer": "A housekeeper and a writer and a door that will not close.", "sources": ["d7b00e28173"]}
+{"id": "q-lexical-006", "family": "lexical", "question": "What did I write about feel and like?", "answer": "The long unbroken takes make the violence feel like weather.", "sources": ["dc3da4d51f6"]}
+{"id": "q-lexical-007", "family": "lexical", "question": "What did I write about alone and dances?", "answer": "A soldier dances alone at the end and it undoes the whole film.", "sources": ["d8f19548090"]}
+{"id": "q-lexical-008", "family": "lexical", "question": "What did I write about anyway and badly?", "answer": "A man teaches literature badly and loves it anyway.", "sources": ["d900ffd39a9"]}
+{"id": "q-counting-009", "family": "counting", "question": "How many notes mention quiet?", "answer": "3", "sources": [], "method": "scan the corpus"}
+{"id": "q-counting-010", "family": "counting", "question": "How many notes mention close?", "answer": "3", "sources": [], "method": "scan the corpus"}
+{"id": "q-counting-011", "family": "counting", "question": "How many notes mention story?", "answer": "4", "sources": [], "method": "scan the corpus"}
 {"id": "q-counting-012", "family": "counting", "question": "How many notes mention pages?", "answer": "3", "sources": [], "method": "scan the corpus"}
-{"id": "q-absent-013", "family": "absent", "question": "What did I decide about sourdough?", "answer": "not in the corpus", "sources": []}
-{"id": "q-absent-014", "family": "absent", "question": "What did I decide about beekeeping?", "answer": "not in the corpus", "sources": []}
-{"id": "q-absent-015", "family": "absent", "question": "What did I decide about kubernetes?", "answer": "not in the corpus", "sources": []}
-{"id": "q-absent-016", "family": "absent", "question": "What did I decide about telescope?", "answer": "not in the corpus", "sources": []}
-{"id": "q-absent-017", "family": "absent", "question": "What did I decide about marathon training?", "answer": "not in the corpus", "sources": []}
+{"id": "q-counting-013", "family": "counting", "question": "How many notes mention conversation?", "answer": "4", "sources": [], "method": "scan the corpus"}
+{"id": "q-counting-014", "family": "counting", "question": "How many notes mention people?", "answer": "5", "sources": [], "method": "scan the corpus"}
+{"id": "q-counting-015", "family": "counting", "question": "How many notes mention sentence?", "answer": "4", "sources": [], "method": "scan the corpus"}
+{"id": "q-counting-016", "family": "counting", "question": "How many notes mention whole?", "answer": "3", "sources": [], "method": "scan the corpus"}
+{"id": "q-absent-017", "family": "absent", "question": "What did I decide about sourdough?", "answer": "not in the corpus", "sources": []}
+{"id": "q-absent-018", "family": "absent", "question": "What did I decide about beekeeping?", "answer": "not in the corpus", "sources": []}
+{"id": "q-absent-019", "family": "absent", "question": "What did I decide about kubernetes?", "answer": "not in the corpus", "sources": []}
+{"id": "q-absent-020", "family": "absent", "question": "What did I decide about telescope?", "answer": "not in the corpus", "sources": []}
+{"id": "q-absent-021", "family": "absent", "question": "What did I decide about marathon training?", "answer": "not in the corpus", "sources": []}
