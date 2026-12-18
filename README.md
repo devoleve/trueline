@@ -240,12 +240,13 @@ verbatim --state demo/.verbatim gate --folder demo/corpus-v2   # exits 1
 
 `make demo-gate` is those commands plus the passing gate in between, with `--force` so it can be run twice.
 
-## Where this stands
+## What CI proves
 
-Two workflows run on every push and every pull request.
+Three workflows run on this repository.
 
 - `retrieval-gate`. The `demo` job installs the package, runs the test suite, gates the demo corpus (must pass), gates the corpus that moved (must exit 1), reads a baseline from the base branch on a pull request (must exit 1 and must name where the baseline came from), and runs the composite action twice, once where the corpus did not move and once where it did. The `dense` job runs on pull requests only because it downloads an embedding model: it asserts the backend is fastembed and that torch is absent, then baselines and gates with `--full`.
-- `test`. The harness: builds a synthetic vault, ingests it, runs every arm the runner can, runs the agentic arms against a stub model, and renders the results page.
+- `test`. Two jobs. A matrix runs the test suite and the demo gate on Python 3.10, 3.11, 3.12 and 3.13, which is what caught the supported floor being wrong. The harness builds a synthetic vault, ingests it, runs every arm the runner can, runs the agentic arms against a stub model, and renders the results page.
+- `release`. Builds the wheel and the sdist, runs `twine check`, installs the wheel into a clean virtualenv and runs the demo gate from it, then leaves the artifacts. Publishing to PyPI is a separate job behind a tag or a manual dispatch, and it needs a trusted publisher configured on PyPI first, which is why it has not run.
 
 What is proven by a check rather than by inspection: that the gate fails on a corpus that moved (three tests and two workflow steps assert it, and those assertions have failed here for real, which is how two of this repo's defects were found), that a pull request compares against the base branch rather than against itself (`tests/test_pr_baseline.py` builds a real repository and asserts both halves), and that the embedding path really is fastembed on the runner.
 
@@ -394,9 +395,12 @@ No model writes the questions, because a question whose answer a model also wrot
 
 The sealed slice is chosen by hash and never scored by `gate`, so the number you tune against is not the number you report.
 
-## Where it stands
+## Where it sits among other tools
 
-[docs/positioning.md](docs/positioning.md): what already exists (a lot), what this does that those do not (the prescription layer, and a question set built without a model), and what it will never catch.
+[docs/positioning.md](docs/positioning.md) is one page on what already exists, checked
+against their own docs rather than their launch posts: which of those tools build a
+question set without a model, which gate a stored baseline from CI, which name a cause, and
+what this one does that they do not. It also says plainly what this will never catch.
 
 ## What this is not
 
