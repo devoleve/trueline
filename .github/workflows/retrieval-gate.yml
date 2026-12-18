@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # the action compares against the base ref, and a
+                                # shallow clone cannot resolve it, which now fails closed
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -90,6 +93,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # the action compares against the base ref, and a
+                                # shallow clone cannot resolve it, which now fails closed
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
