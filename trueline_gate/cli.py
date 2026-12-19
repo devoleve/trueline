@@ -153,10 +153,11 @@ def cmd_gate(a) -> int:
         print(f"  note  {g['verdict_basis']}")
     if g.get("diagnosis_instrument"):
         print(f"  note  {g['diagnosis_instrument']}")
-    if g.get("dates_from_mtime"):
-        print(f"  note  {g['dates_from_mtime']} document(s) had no date of their own, so the "
-              f"recency questions use the file's modification time. A fresh clone with different "
-              f"mtimes gives a different digest for the same content; put a date in the note.")
+    if g.get("undated"):
+        print(f"  note  {g['undated']} document(s) carry no date of their own, so no recency "
+              f"question is built from them: a file's modification time says when this "
+              f"checkout wrote it, not when the note was written, and using it would change "
+              f"the digest on a fresh clone. Put a date in the note to have it answer one.")
     if g["embedder"]["changed"]:
         print(f"  embedding model {g['embedder']['was']} -> {g['embedder']['now']}")
     print()

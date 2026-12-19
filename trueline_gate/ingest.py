@@ -3,7 +3,9 @@
 Design rules, in order of importance:
 1. Nothing leaves the machine. No network calls here, ever.
 2. Every document keeps its date, because half the eval depends on time.
-3. Unknowns are marked as unknowns. An inferred date is tagged, never guessed silently.
+3. Unknowns are marked as unknowns. A date is taken from the document or it is absent; the
+   file's modification time is never used, because it is a fact about the checkout rather
+   than about the note.
 
 Usage:
     python -m trueline_gate.ingest --vault /path/to/vault --out corpus
@@ -17,7 +19,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass, asdict, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from pathlib import Path
 
 from .extract import SUFFIXES, extract
@@ -50,7 +52,7 @@ class Doc:
     path: str
     source: str            # keep | journal | note | daily | quote | template | agent
     date: str | None       # ISO date, or None when genuinely unknown
-    date_confidence: str   # frontmatter | filename | mtime | unknown
+    date_confidence: str   # frontmatter | filename | unknown
     title: str
     text: str
     chars: int
@@ -153,9 +155,10 @@ def ingest(vault: Path, out: Path, level: str = "L3") -> dict:
                         conf = "filename"
                     except ValueError:
                         pass
-            if d is None:
-                d = datetime.fromtimestamp(p.stat().st_mtime, tz=timezone.utc).date()
-                conf = "mtime"
+            # No mtime fallback. A file's modification time says when this checkout wrote it,
+            # not when the note was written: a fresh clone changes it, and with it the digest,
+            # so identical content would score differently on two machines. An undated note
+            # stays undated, and the question generator refuses to ask about recency from it.
             title = meta.get("title") or rel.stem
             src = source_for(rel, meta)
             if src not in allowed or src == "template":
@@ -165,7 +168,7 @@ def ingest(vault: Path, out: Path, level: str = "L3") -> dict:
                     id=doc_id(rel),
                     path=str(rel),
                     source=src,
-                    date=d.isoformat(),
+                    date=d.isoformat() if d else None,
                     date_confidence=conf,
                     title=title,
                     text=body,

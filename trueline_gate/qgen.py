@@ -201,18 +201,26 @@ def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:
         per += 1
 
     # recency: one subject, two different values, newest wins
+    # A note with no date of its own cannot say which value is current, so a subject it
+    # states is left out of this family entirely: answering from the dated notes alone would
+    # print a "current" value the corpus cannot establish.
     by_term: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
+    undated_terms: set[str] = set()
     for d in docs:
         for s in _sentences(d["text"]):
             for value in VALUE.findall(s):
                 for t in set(_terms(s)):
                     if df.get(t, 0) <= 3 and len(t) >= 5:
+                        if not d.get("date"):
+                            undated_terms.add(t)
                         by_term[t].append((d.get("date") or "", d["id"], value))
     rec = 0
     corpus_text = " ".join(f"{d.get('title', '')} {d['text']}" for d in docs).lower()
     for term in sorted(by_term, key=lambda t: hashlib.sha1((seed + t).encode()).hexdigest()):
         if rec >= cap["recency"]:
             break
+        if term in undated_terms:
+            continue
         # 64. only a word the corpus itself uses as a noun becomes a subject, or the
         # question reads "What is the current filed?" instead of "What is the timeout?"
         if not _nounish(term, corpus_text):

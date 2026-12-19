@@ -673,7 +673,7 @@ No model writes the questions, because a question whose answer a model also wrot
 
 - **identifier**: a reference number in a note, asked by the noun in front of it
 - **lexical**: the note's most distinctive sentence, asked as "what did I write about X"
-- **recency**: one subject with two different values in the record; the newest note holds the answer
+- **recency**: one subject with two different values in the record; the newest dated note holds the answer, and a note with no date of its own never answers one
 - **counting**: how many notes mention X, answered by scanning, never by ranking
 - **absent**: something the corpus never mentions
 

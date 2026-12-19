@@ -271,10 +271,9 @@ def init(folder: str, limit: int = 0, state: Path = STATE, force: bool = False,
     baseline = {
         "created": datetime.now().isoformat(timespec="seconds"),
         "folder": snap["folder"], "digest": snap["digest"], "docs": len(snap["docs"]),
-        # a date taken from the file's mtime is a fact about the machine that ingested it,
-        # not about the note; recorded so a digest that moves for no visible reason is
-        # explainable rather than mysterious
-        "dates_from_mtime": sum(1 for d in snap["docs"] if d.get("date_confidence") == "mtime"),
+        # a note with no date of its own never answers a recency question; recorded so a
+        # thin recency family is explainable rather than mysterious
+        "undated": sum(1 for d in snap["docs"] if not d.get("date")),
         "questions": len(questions), "dev": dev, "sealed": sealed, "split_digest": split_digest,
         "k": K, "bm25": {"k1": BM25_K1, "b": BM25_B}, "arms": {arm: {"recall@k": s["recall@k"], "passed": s["passed"], "n": s["n"]}
                          for arm, s in scored.items()},
@@ -631,7 +630,7 @@ def gate(folder: str, state: Path = STATE, k: int = K, tolerance: float = TOLERA
             "diagnoses": diagnoses, "causes": causes, "added": added, "removed": removed,
             "failed": bool(failures), "failures": failures, "warnings": warnings,
             "tolerance": tolerance,
-            "dates_from_mtime": baseline.get("dates_from_mtime", 0), "now": now,
+            "undated": sum(1 for d in snap["docs"] if not d.get("date")), "now": now,
             "questions": questions, "dev": dev_qs, "arms": arms, "dense_note": dense_note,
             "embedder": {"was": was_embedder, "now": cur_embedder, "changed": embedder_changed}}
 

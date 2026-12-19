@@ -7,7 +7,23 @@ fixtures. A figure whose corpus is not one of those does not belong here.
 
 ## Unreleased
 
-Nothing yet. The next release will be 0.2.0, the first on PyPI; see the release workflow.
+### A note with no date no longer borrows the file's
+Ingest fell back to the file's modification time when a note carried no date of its own, and
+the recency family answered those notes' questions from it. That made the digest a fact about
+the checkout: a fresh clone writes different mtimes, so identical content digested differently
+on two machines, and a gate whose answer depends on when a file was checked out is worse than
+a gate with fewer questions. Ingest now records `date: null` for a note with no date, and a
+subject stated in such a note is left out of the recency family entirely, because the corpus
+cannot establish which of its values is current. `gate` prints how many documents that affects.
+
+Measured on `fixtures/code`, six source files that carry no date: on the shipped code the
+same six files digested `c6a442043e27` in one checkout, `e41f72811795` in a second and
+`e0628e8d163e` in a third, differing only in their mtimes; on this branch all three digest
+`bdd78473cbff`. No question count in this repository moved: demo 51, team-notes 28,
+quotes 25, code 11, transcripts 11, pdf 7. `tests/test_undated.py` fails against the old code
+and passes against this one.
+
+The next release will be 0.2.0, the first on PyPI; see the release workflow.
 
 ## 0.2.0
 
