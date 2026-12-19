@@ -23,6 +23,29 @@ same six files digested `c6a442043e27` in one checkout, `e41f72811795` in a seco
 quotes 25, code 11, transcripts 11, pdf 7. `tests/test_undated.py` fails against the old code
 and passes against this one.
 
+### The README carried two copies of ten sections
+The previous change inserted a second copy of everything from "What it does not do" to the end
+of "What a red gate looks like", so the page carried ten headings twice and the acceptance
+suite ran seventeen of its commands twice. Both copies also kept figures from before the
+question set changed: 25 demo questions where the tool prints 51, 17 questions on
+`fixtures/quotes` where it prints 25, and a paired test on 205 dev questions where it runs on
+375. The duplicate is deleted, every figure is one the tool prints, and `tests/test_readme.py`
+fails if a section appears twice.
+
+### What the gate can catch, at a given question count
+New section, with both rows measured on corpora this repository rebuilds. On the 61-note demo
+the lexical arm scores 21 dev questions, so one broken question is 4.8% and two fail the 5%
+aggregate guard, while one flip is p=0.500 for the paired test. On 4,000 notes it scores 321,
+so one question is 0.3% and the aggregate needs seventeen. The paired test needs five one-way
+flips whatever the size of the set. Coverage decides what can be seen at all, 27 of 61 notes on
+the demo and 400 of 4,000 on the wide corpus, and the protocol cause is the guard that does not
+depend on either count.
+
+The same stale figures in `docs/benchmarks.md` and `docs/positioning.md` are corrected: the wide
+corpora yield 464 questions (375 dev, 89 sealed, split 79bc6b427171) at both 4,000 and 50,000
+documents, and the benchmark's scoring rows are per query now, with the totals given as
+arithmetic on that question count.
+
 The next release will be 0.2.0, the first on PyPI; see the release workflow.
 
 ## 0.2.0

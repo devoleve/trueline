@@ -35,7 +35,7 @@ Two things, and neither is a moat:
 - **A dense-only regression on a machine without a backend.** The default gate runs every arm the machine can run, so with fastembed installed the dense arms are gated; without it they are not, and the run says so. What no version catches is a model that is quietly different under the same name, and a dense arm degrading for its own reasons on a machine that cannot run it.
 - **Answer quality.** No model runs, so nothing here judges whether an answer reads well. It judges whether the note that answers a question still reaches the top of the list, and whether a count is still a count.
 - **A corpus that is wrong.** If the note itself is wrong, the gate is happy. It tests retrieval against the record, not the record against the world.
-- **Scale.** 25 questions on 61 notes is a smoke test sized to run on every push. It is not a benchmark, and a one-question move on 20 dev questions is noise. At 10,000 documents the gate runs in 1.5 s cold and 1.3 s warm, but BM25 itself only scores 0.26 recall@5 there, so a regression has nowhere to fall from and the gate says so.
+- **Scale.** 51 questions on 61 notes is a smoke test sized to run on every push. It is not a benchmark, and a one-question move on 21 dev questions is noise. At 10,000 documents the gate runs in 1.5 s cold and 1.3 s warm, but BM25 itself only scores 0.26 recall@5 there, so a regression has nowhere to fall from and the gate says so.
 - **False alarms.** This is the honest gap. The repo has no precision bench: a number would need a corpus and a set of benign edits large enough to measure, and there is not one here, so there is no precision figure rather than a figure without a script behind it.
 
 ## Who should use it
@@ -49,8 +49,8 @@ repo rather than asserted:
 
 - **The decision is a paired test, not only a threshold.** `gate` runs McNemar's exact test
   on the questions that changed state and keeps the 5% aggregate drop as a second guard.
-  On the wide synthetic corpus a change that breaks six of 205 dev questions, recall
-  down 4.0%, passes the percentage guard and fails the paired test at p=0.016
+  On the wide synthetic corpus a change that breaks six of 375 dev questions, recall
+  down 1.0%, passes the percentage guard and fails the paired test at p=0.016
   (`python -m tools.show_gap`). Among the tools in the table, the ones that gate on a
   stored baseline use a floor or a drop threshold; the ones with statistics use them to
   compare experiments rather than to decide a build.
