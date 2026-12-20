@@ -17,6 +17,14 @@ make acceptance    # runs every command block in README.md in a fresh virtualenv
 network once, for the virtualenv it builds, and it is the job that keeps the README
 honest: a stale command in it fails the build instead of misleading a reader.
 
+The figures on the front page are checked too. `tests/test_readme_numbers.py` reads the
+numbers `README.md` states, runs the commands that print them (`trueline init` and `gate` on
+the demo corpus, `python -m tools.show_gap`, and the release wheel URL), and fails when the
+two disagree. The page is the expectation in that test and the command is the fact, so when a
+number moves the fix is the page or the code, never the assertion: relaxing the test turns off
+the check that would have caught the figures this page shipped wrong, and the failure message
+already quotes the sentence it read.
+
 ## Getting set up
 
 ```bash
