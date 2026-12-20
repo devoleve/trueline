@@ -95,9 +95,9 @@ class FixtureCountsTest(unittest.TestCase):
             },
             "transcripts": {
                     "documents": 3,
-                    "questions": 13,
-                    "dev": 11,
-                    "sealed": 2
+                    "questions": 9,
+                    "dev": 9,
+                    "sealed": 0
             },
             "pdf": {
                     "documents": 2,
@@ -173,7 +173,10 @@ class ReportAgreesWithTerminalTest(unittest.TestCase):
         subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
-        for extra, expected in (([], 1), (["--tolerance", "1.0"], 0)):
+        # both guards have to be loosened: the demo's moved corpus now breaks five questions one
+        # way (p=0.031), so a loose tolerance alone no longer passes it, and that is the paired
+        # test doing its job rather than a change in the report
+        for extra, expected in (([], 1), (["--tolerance", "1.0", "--alpha", "0.001"], 0)):
             with self.subTest(args=extra):
                 html = Path(tempfile.mkdtemp(prefix="trueline-report-")) / "agree.html"
                 terminal = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",

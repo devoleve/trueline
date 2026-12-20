@@ -75,6 +75,39 @@ New question counts, measured: demo 55 (46 dev, 9 sealed), `examples/team-notes`
 (291 dev, 73 sealed, split b4dc1b027c97), where `python -m tools.show_gap` still fails the paired
 test at p=0.016 with the aggregate passing at 2.0%.
 
+### A value belongs to its label, and a unit is not a subject
+The supersede family joined every term in a sentence to every value in it, so `examples/team-notes`
+produced "What was the budget before we changed it to 42?" with the answer 400, which is the
+postmortem's number: the subject and the value sat in the same sentence but not the same clause. And
+the subject filter let a unit through, which is where "What is the current second?" came from.
+
+- a value is bound to the label in front of it inside its own clause: "the retry budget is 400
+  rupees and the queue depth is 20" is two clauses, not four subjects
+- unit words are rejected as subjects in both families (ms, seconds, minutes, gb, records, items...)
+- `_nounish` accepts the copula, so "the budget is 42" makes budget a subject, which it did not before
+- the noun check runs against the document, not the whole corpus: the corpus-wide regex was
+  quadratic and took a 4,000-note init from 1.5 s to over a minute
+
+Measured after: the demo's four hard questions are correct now, "What is the current timeout?" 60
+seconds and "What was the timeout before we changed it to 60 seconds?" 45 seconds, and
+"current second" is gone. The demo's trivial share (top by word overlap, margin >= 0.2) falls from
+59% to 55%. `examples/team-notes` produces no hard question at all now, because its one subject did
+not survive the clause binding, so its margin numbers are back to 100%: precision cost that corpus
+its answers.
+
+The ceiling is the corpus, not the generator. Counted on the shipped corpora, the number of
+subjects that carry two dated values with a rare label is 2 in the 61-note demo, 1 in
+`examples/team-notes`, and 0 in `fixtures/quotes`, `fixtures/code` and `fixtures/transcripts`; on
+the 4,000-note wide corpus it is 0 as well, because its labels repeat too often to be rare. The
+lexical family fills the rest because on those corpora nothing else can, so question difficulty is
+limited by how much a corpus restates a subject over time. The demo's moved corpus is caught more
+sharply for it: 5 of 46 dev questions regressed, p=0.031, so the paired test fires rather than only
+the aggregate.
+
+New counts, measured: demo 56 (46 dev, 10 sealed), team-notes 25 (21 dev, 4 sealed), transcripts 9
+(9 dev, 0 sealed); quotes 21, code 11, pdf 7 and the wide corpus 364 (291 dev, 73 sealed, split
+b4dc1b027c97) unchanged.
+
 The next release will be 0.2.0, the first on PyPI; see the release workflow.
 
 ## 0.2.0

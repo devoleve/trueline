@@ -94,6 +94,26 @@ def _sentences(text: str) -> list[str]:
     return out
 
 
+CLAUSE_SPLIT = re.compile(r"[;,]|\s+(?:and|but|so|because|while|which|where|then)\s+")
+UNIT_WORDS = set("""ms msec s sec secs second seconds min mins minute minutes hour hours day days
+week weeks month months year years gb mb kb tb percent pct records items units copies rows files
+requests users people times""".split())
+
+
+def _clauses(text: str) -> list[str]:
+    """One clause per value: "the budget is 400 rupees and the queue is 20" is two of them.
+
+    A value belongs to the label in front of it inside its own clause. Joining every term in a
+    sentence to every value in it is how "the budget" ends up answerable with the queue's depth.
+    """
+    out = []
+    for sentence in SENT.split(text.replace("\n", " ")):
+        for part in CLAUSE_SPLIT.split(sentence):
+            if part.strip():
+                out.append(part.strip())
+    return out
+
+
 def _nounish(word: str, corpus_text: str) -> bool:
     """A word the corpus itself uses as a noun: "the timeout is", "timeout:".
 
@@ -102,7 +122,7 @@ def _nounish(word: str, corpus_text: str) -> bool:
     """
     w = re.escape(word.lower())
     return bool(re.search(rf"\b(?:the|a|an|my|our|its|their|this|that)\s+{w}\b", corpus_text)
-                or re.search(rf"\b{w}\s*(?:of|for|at|:|equals)\b", corpus_text))
+                or re.search(rf"\b{w}\s*(?:of|for|at|:|equals|is|are|was|were)\b", corpus_text))
 
 
 def _label_before(sentence: str, value: str, corpus_text: str = "") -> str:
@@ -213,24 +233,31 @@ def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:
     # print a "current" value the corpus cannot establish.
     by_term: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
     undated_terms: set[str] = set()
+    corpus_text = " ".join(f"{d.get('title', '')} {d['text']}" for d in docs).lower()
     for d in docs:
-        for s in _sentences(d["text"]):
-            for value in VALUE.findall(s):
-                for t in set(_terms(s)):
-                    if df.get(t, 0) <= 3 and len(t) >= 5:
-                        if not d.get("date"):
-                            undated_terms.add(t)
-                        by_term[t].append((d.get("date") or "", d["id"], value))
+        # the noun check runs against this document, not the whole corpus: a regex over the
+        # corpus text once per candidate word is quadratic, and it took a 4,000-note init from
+        # seconds to minutes
+        own_text = f"{d.get('title', '')} {d['text']}".lower()
+        for clause in _clauses(d["text"]):
+            for value in VALUE.findall(clause):
+                label = _label_before(clause, value, own_text)
+                if not label or len(label) < 5 or label in UNIT_WORDS:
+                    continue
+                if df.get(label, 0) > 3:
+                    continue
+                if not d.get("date"):
+                    undated_terms.add(label)
+                by_term[label].append((d.get("date") or "", d["id"], value))
     rec = 0
     recency_terms: set[str] = set()
-    corpus_text = " ".join(f"{d.get('title', '')} {d['text']}" for d in docs).lower()
     for term in sorted(by_term, key=lambda t: hashlib.sha1((seed + t).encode()).hexdigest()):
         if rec >= cap["recency"]:
             break
-        if term in undated_terms:
+        if term in undated_terms or term in UNIT_WORDS or term in GENERIC or term in WEAK:
             continue
-        # 64. only a word the corpus itself uses as a noun becomes a subject, or the
-        # question reads "What is the current filed?" instead of "What is the timeout?"
+        # only a word the corpus itself uses as a noun becomes a subject, or the question
+        # reads "What is the current filed?" instead of "What is the timeout?"
         if not _nounish(term, corpus_text):
             continue
         rows = sorted(set(by_term[term]))
@@ -254,7 +281,7 @@ def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:
             break
         if term in undated_terms:
             continue
-        if term in GENERIC or term in WEAK or not _nounish(term, corpus_text):
+        if term in GENERIC or term in WEAK or term in UNIT_WORDS or not _nounish(term, corpus_text):
             continue
         rows = sorted(set(by_term[term]))
         if len(rows) < 2:
