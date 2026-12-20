@@ -237,7 +237,10 @@ def default_questions(docs: int) -> int:
     # One question per document, floored for a notebook and capped where the gate stops
     # being cheap. Measured on a 254-note vault: docs//2 gave 61 questions covering 12% of
     # the notes, docs gave 188 covering 42%, and both gate in under half a second.
-    return max(40, min(1000, docs))
+    # one and a half questions per document: the harder families draw on dates, values and
+    # identifiers, which not every corpus has, so the limit has to be a little larger than the
+    # document count for the set to keep covering the same share of notes
+    return max(40, min(1000, int(docs * 1.5)))
 
 
 def init(folder: str, limit: int = 0, state: Path = STATE, force: bool = False,

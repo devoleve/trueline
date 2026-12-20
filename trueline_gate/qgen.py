@@ -5,13 +5,18 @@ money, and a question whose answer the same model wrote is not a test of retriev
 Every question here is derived from the corpus, so the answer exists in a note
 before the question does, and the same folder always produces the same questions.
 
-Five families, each with a deterministic check:
+Six families, each with a deterministic check:
   identifier   a reference number, or a number with a unit, named by the words in
                front of it: "what is the timeout in the note about the queue"
   lexical      the note's most distinctive sentence, asked as "what did I write
-               about X and Y"
+               about X and Y". It is the family word overlap already answers, which
+               is why it takes a fifth of the set rather than two fifths; see
+               tools/question_margin.py
   recency      one subject with two different values in the record; the newest
                note holds the current answer
+  supersede    the same subject asked as "what was the X before <the newest value>":
+               the question's words point at the newest note and the answer is the
+               one before it, so overlap alone picks the wrong note
   counting     how many notes mention X, answered by scanning the corpus, never by
                ranking it
   absent       a question about something the corpus never mentions
@@ -126,14 +131,16 @@ def caps(limit: int) -> dict[str, int]:
     # The families divide the limit by weight rather than taking a fifth each, because a
     # fifth each caps the set at 61 questions on a 254-note vault: 12% of the notes, so a
     # single note was 4% of the lexical set and a small change could not move either guard.
-    # Weights follow what a corpus can supply: lexical questions scale with vocabulary,
-    # counting with terms, recency with dated notes, and identifiers with the few notes that
-    # carry one.
+    # Weights follow what a corpus can supply and what a question can test: lexical is the
+    # family word overlap already answers (tools/question_margin.py measures 100% of its
+    # questions with the gold note as the top overlap match), so it gives up half its share
+    # to supersede, which asks for a value the newest note contradicts.
     return {"identifier": max(8, int(limit * 0.10)),
-            "lexical": max(8, int(limit * 0.40)),
-            "counting": max(8, int(limit * 0.30)),
+            "lexical": max(8, int(limit * 0.30)),
+            "counting": max(8, int(limit * 0.20)),
             "recency": max(6, int(limit * 0.15)),
-            "absent": max(5, int(limit * 0.15))}
+            "supersede": max(6, int(limit * 0.20)),
+            "absent": max(5, int(limit * 0.10))}
 
 
 def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:
@@ -215,6 +222,7 @@ def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:
                             undated_terms.add(t)
                         by_term[t].append((d.get("date") or "", d["id"], value))
     rec = 0
+    recency_terms: set[str] = set()
     corpus_text = " ".join(f"{d.get('title', '')} {d['text']}" for d in docs).lower()
     for term in sorted(by_term, key=lambda t: hashlib.sha1((seed + t).encode()).hexdigest()):
         if rec >= cap["recency"]:
@@ -235,6 +243,35 @@ def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:
         seen.add(_norm(question))
         add("recency", question, newest_value, [newest_id], as_of=newest_date or None)
         rec += 1
+        recency_terms.add(term)
+
+    # supersede: the question names the newest value, so the newest note is the lexically
+    # obvious one and the answer is the value before it. Only the record can say which note
+    # came first, so a bag of words picks the wrong note by construction.
+    sup = 0
+    for term in sorted(by_term, key=lambda t: hashlib.sha1((seed + "s" + t).encode()).hexdigest()):
+        if sup >= cap["supersede"]:
+            break
+        if term in undated_terms:
+            continue
+        if term in GENERIC or term in WEAK or not _nounish(term, corpus_text):
+            continue
+        rows = sorted(set(by_term[term]))
+        if len(rows) < 2:
+            continue
+        newest_date, newest_id, newest_value = rows[-1]
+        earlier = [r for r in rows if r[2] != newest_value]
+        if not earlier:
+            continue
+        prev_date, prev_id, prev_value = earlier[-1]
+        if prev_id == newest_id:
+            continue  # one note states both values: there is no earlier note to point at
+        question = f"What was the {term} before we changed it to {newest_value}?"
+        if _norm(question) in seen:
+            continue
+        seen.add(_norm(question))
+        add("supersede", question, prev_value, [prev_id], as_of=prev_date or None)
+        sup += 1
 
     # counting: a term with a real spread of mentions
     lo, hi = 3, max(4, n // 6)

@@ -14,12 +14,12 @@ cores. The ratios are the point.
 ```bash
 python -m tools.make_wide --notes 4000  --out /tmp/wide/notes
 python -m tools.make_wide --notes 50000 --out /tmp/wide50/notes
-trueline --state /tmp/wide/state init --folder /tmp/wide/notes      # 464 questions, 375 dev
+trueline --state /tmp/wide/state init --folder /tmp/wide/notes      # 364 questions, 291 dev
 ```
 
 Both are the same generator at two sizes. Measured, not assumed: `trueline init` on each
-prints the same 464 questions (375 dev, 89 sealed) with the same split digest
-79bc6b427171, because the generator draws from a fixed seed and the family caps bind at
+prints the same 364 questions (291 dev, 73 sealed) with the same split digest
+b4dc1b027c97, because the generator draws from a fixed seed and the family caps bind at
 both sizes rather than the document count.
 
 ## Wall time by stage
@@ -37,10 +37,10 @@ dev questions.
 
 The scoring rows are per query, because a total is just the question count times those
 figures and the question count is a property of the corpus rather than of the scorer. At
-the 375 dev questions the two corpora produce, a pure-Python scoring pass is 2.1 s at
-4,000 documents and 39 s at 50,000, against 0.05 s and 0.6 s on the inverted index.
+the 291 dev questions the two corpora produce, a pure-Python scoring pass is 1.7 s at
+4,000 documents and 30 s at 50,000, against 0.04 s and 0.5 s on the inverted index.
 
-At 50,000 documents the scoring loop is 39 of the ~44 seconds, so it is the dominant
+At 50,000 documents the scoring loop is 30 of the ~35 seconds, so it is the dominant
 stage, and it is dominant because it is a pure-Python loop over every document for every
 query term. That is a language-shaped cost in the sense that matters: it disappears when
 the loop does.
@@ -72,7 +72,7 @@ loop, which is the zero-dependency promise and is what the fallback path is for.
 ## What is left after that
 
 With the scoring loop fixed, at 50,000 documents the time is roughly 3.6 s parsing, 1.8 s
-building the index, and 0.6 s scoring. Parsing is now the largest single stage: reading
+building the index, and 0.5 s scoring. Parsing is now the largest single stage: reading
 50,000 small files, matching frontmatter, deriving dates, and building the document
 records. That is I/O plus regex plus object construction, all improvable in Python (batch
 the reads, skip the dataclass round-trip, avoid `asdict` on every document, which the

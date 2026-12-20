@@ -5,7 +5,7 @@
   "expected": {
     "init": {
       "documents": 24,
-      "questions": 25
+      "questions": 21
     },
     "gate_same_corpus": {
       "exit": 0,
@@ -13,17 +13,17 @@
     },
     "gate_moved_corpus": {
       "exit": 1,
-      "recall_after": 0.86,
+      "recall_after": 0.82,
       "causes": [
         "tag list",
         "unclear"
       ],
-      "regressed": "2 of 22 dev questions"
+      "regressed": "2 of 17 dev questions"
     },
     "explain": {
       "question_family": "lexical",
       "mechanism": "unclear"
     }
   },
-  "note": "the moved corpus adds one tag note and one summary note per source note and renames one. Measured on the deterministic question set at one question per document; the two causes are the tag note outranking the gold note and one case the checks cannot name."
+  "note": "the moved corpus adds one tag note and one summary note per source note and renames one. Measured on the deterministic question set at one question per document; the one cause is a case the checks cannot name, which the tool prints as unclear rather than guessing."
 }

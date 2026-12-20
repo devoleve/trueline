@@ -46,6 +46,35 @@ corpora yield 464 questions (375 dev, 89 sealed, split 79bc6b427171) at both 4,0
 documents, and the benchmark's scoring rows are per query now, with the totals given as
 arithmetic on that question count.
 
+### A harder question family, and the measurement that says how hard
+Word overlap answers most of what this tool asked. Measured with `python -m tools.question_margin`
+before this change: on the 61-note demo the gold note was the top document by plain word overlap
+for 28 of 28 scored questions, 17 of them by a margin of 0.2 or more; on `fixtures/quotes` 16 of
+16, all wide. A question a bag of words already answers cannot tell a good retriever from a bad
+one, so the set now carries a sixth family:
+
+- **supersede** asks for the value the newest note contradicts, and names the newest value in the
+  question: "What was the retry budget before we changed it to 250 ms?". Overlap points at the
+  newest note; only the dates say which value came first. It is the recency family inverted.
+- the lexical family gives up half its share to it (0.40 of the limit to 0.30, supersede takes
+  0.20), and the default limit is now one and a half questions per document instead of one, so the
+  share of notes a question covers does not fall: the demo still covers 29 of 61 notes, a
+  200-note corpus 90 of 200.
+
+Measured after, and the honest answer is that it moves one corpus and not the others: on the demo
+the gold note is still the top overlap match for 32 of 32 scored questions (100%, unchanged), and
+the trivial share falls only from 61% to 59% because the lexical family still fills most of the set.
+`examples/team-notes` does move, 16 of 17 top (was 15 of 15) and trivial 71% (was 80%).
+`fixtures/quotes` and `fixtures/code` are unchanged at 100%, because those notes carry no values
+for supersede to work with.
+The demo's known breakage is still caught: corpus-v2 gates exit 1, 2 of 46 dev questions regressed,
+near-duplicate dilution, and deleting the note a question came from still exits 1 on `note removed`.
+
+New question counts, measured: demo 55 (46 dev, 9 sealed), `examples/team-notes` 30 (26 dev),
+`fixtures/quotes` 21 (17 dev), transcripts 13, code 11, pdf 7; the 4,000-document corpus 364
+(291 dev, 73 sealed, split b4dc1b027c97), where `python -m tools.show_gap` still fails the paired
+test at p=0.016 with the aggregate passing at 2.0%.
+
 The next release will be 0.2.0, the first on PyPI; see the release workflow.
 
 ## 0.2.0

@@ -95,9 +95,9 @@ class FixtureCountsTest(unittest.TestCase):
             },
             "transcripts": {
                     "documents": 3,
-                    "questions": 11,
-                    "dev": 10,
-                    "sealed": 1
+                    "questions": 13,
+                    "dev": 11,
+                    "sealed": 2
             },
             "pdf": {
                     "documents": 2,
@@ -107,9 +107,9 @@ class FixtureCountsTest(unittest.TestCase):
             },
             "quotes": {
                     "documents": 24,
-                    "questions": 25,
-                    "dev": 22,
-                    "sealed": 3
+                    "questions": 21,
+                    "dev": 17,
+                    "sealed": 4
             }
     }
 
