@@ -7,6 +7,13 @@ fixtures. A figure whose corpus is not one of those does not belong here.
 
 ## 0.3.0
 
+### The `v1` tag now points at this release
+`v1` is the moving major tag the Action is used through, and it was still on the 0.2.0 commit,
+so `uses: phanindrasai27/trueline@v1` ran the generator that produced 25 demo questions where
+the page said 56. It now points at `8571656`, the same commit as `v1.1.0`, so `@v1` and
+`@v1.1.0` run the same code. The 0.2.0 release keeps its own tag, `v0.2.0`, with its wheel and
+sdist attached; pin `@v1.1.0` if you want a fixed point.
+
 ### The README's numbers, re-measured against the code that ships
 Every figure on the front page was re-run on this commit and the page now quotes what the
 commands print. The released wheel was two commits behind `main`, so the demo a stranger
