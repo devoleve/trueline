@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TRUELINE = ROOT / "trueline"
+TRUELINE = [sys.executable, str(ROOT / "trueline")]
 
 
 def main() -> int:
@@ -31,7 +31,7 @@ def main() -> int:
     subprocess.run([sys.executable, "-m", "tools.make_wide", "--notes", "4000", "--out", str(notes)],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     state = tmp / "state"
-    subprocess.run([str(TRUELINE), "--state", str(state), "init", "--folder", str(notes)],
+    subprocess.run([*TRUELINE, "--state", str(state), "init", "--folder", str(notes)],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
     docs = {d["id"]: d for d in
@@ -55,7 +55,7 @@ def main() -> int:
         for c in range(8):
             (moved / f"index-{path.stem[:40]}-{c}.md").write_text(bag)
 
-    r = subprocess.run([str(TRUELINE), "--state", str(state), "gate", "--folder", str(moved), "--fast"],
+    r = subprocess.run([*TRUELINE, "--state", str(state), "gate", "--folder", str(moved), "--fast"],
                        cwd=ROOT, capture_output=True, text=True)
     print(r.stdout.strip())
     arm = next((l for l in r.stdout.splitlines() if "arm C" in l), "")

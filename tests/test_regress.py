@@ -26,7 +26,7 @@ class TinyCorpusTest(unittest.TestCase):
             (folder / "a.md").write_text("the retention is 121 days\n", encoding="utf-8")
             for verb in ("init", "run"):
                 result = subprocess.run(
-                    [str(ROOT / "trueline"), "--state", str(Path(tmp) / "state"),
+                    [sys.executable, str(ROOT / "trueline"), "--state", str(Path(tmp) / "state"),
                      verb, "--folder", str(folder)], check=True, capture_output=True, text=True)
                 self.assertIn("no scored retrieval questions", result.stdout)
                 self.assertIn("another note", result.stdout)
@@ -41,12 +41,12 @@ class GateTest(unittest.TestCase):
         subprocess.run([sys.executable, str(DEMO / "make_demo.py")], check=True,
                        stdout=subprocess.DEVNULL, cwd=ROOT)
         cls.state = ROOT / "tests" / ".trueline-test"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(cls.state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(cls.state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"], check=True,
                        stdout=subprocess.DEVNULL, cwd=ROOT)
 
     def gate(self, folder: str) -> int:
-        return subprocess.run([str(ROOT / "trueline"), "--state", str(self.state), "gate",
+        return subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(self.state), "gate",
                                "--folder", str(DEMO / folder)], cwd=ROOT,
                               stdout=subprocess.DEVNULL).returncode
 
@@ -63,12 +63,12 @@ class SecondShapeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.state = ROOT / "tests" / ".trueline-quotes"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(cls.state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(cls.state), "init",
                         "--folder", str(ROOT / "fixtures" / "quotes"), "--force"], check=True,
                        stdout=subprocess.DEVNULL, cwd=ROOT)
 
     def gate(self, folder: str) -> int:
-        return subprocess.run([str(ROOT / "trueline"), "--state", str(self.state), "gate",
+        return subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(self.state), "gate",
                                "--folder", str(ROOT / "fixtures" / folder)], cwd=ROOT,
                               stdout=subprocess.DEVNULL).returncode
 
@@ -90,7 +90,7 @@ class CommittedBaselineTest(unittest.TestCase):
     """The baseline this repo commits must be a fact about the corpus, not about a machine."""
 
     def test_it_records_no_backend_and_no_absolute_path(self) -> None:
-        baseline = json.loads((ROOT / "fixtures" / "baseline" / "baseline.json").read_text())
+        baseline = json.loads((ROOT / "fixtures" / "baseline" / "baseline.json").read_text(encoding="utf-8"))
         self.assertIsNone(baseline.get("embedder"),
                           "a committed baseline must not record a machine-specific backend")
         self.assertEqual(baseline.get("retriever"), "bm25")
@@ -100,7 +100,7 @@ class CommittedBaselineTest(unittest.TestCase):
         self.assertEqual(baseline.get("bm25"), {"k1": 1.5, "b": 0.75})
 
     def test_gating_it_on_an_untouched_corpus_passes_without_a_dense_extra(self) -> None:
-        r = subprocess.run([str(ROOT / "trueline"), "--state", "fixtures/baseline", "gate",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", "fixtures/baseline", "gate",
                             "--folder", "fixtures/quotes", "--fast"],
                            cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -148,12 +148,12 @@ class FixtureCountsTest(unittest.TestCase):
                 continue          # the docs extra is optional; the count is checked when it is there
             with self.subTest(fixture=name):
                 state = ROOT / "tests" / f".trueline-count-{name}"
-                subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+                subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                                 "--folder", str(ROOT / "fixtures" / name), "--force"],
                                check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
                 questions = [json.loads(l) for l in
-                             (state / "questions.jsonl").read_text().splitlines() if l.strip()]
-                baseline = json.loads((state / "baseline.json").read_text())
+                             (state / "questions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+                baseline = json.loads((state / "baseline.json").read_text(encoding="utf-8"))
                 self.assertEqual(baseline["docs"], want["documents"], name)
                 self.assertEqual(len(questions), want["questions"], name)
                 self.assertEqual(len(baseline["dev"]), want["dev"], name)
@@ -164,21 +164,21 @@ class ExpectedFixtureTest(unittest.TestCase):
     """fixtures/expected.json is a claim, and this is the check that keeps it one."""
 
     def test_the_recorded_numbers_are_the_numbers_the_tool_produces(self) -> None:
-        expected = json.loads((ROOT / "fixtures" / "expected.json").read_text())["expected"]
+        expected = json.loads((ROOT / "fixtures" / "expected.json").read_text(encoding="utf-8"))["expected"]
         state = ROOT / "tests" / ".trueline-expected"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(ROOT / "fixtures" / "quotes"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
         questions = [json.loads(l) for l in
-                     (state / "questions.jsonl").read_text().splitlines() if l.strip()]
+                     (state / "questions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
         self.assertEqual(len(questions), expected["init"]["questions"])
 
-        same = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        same = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                                "--folder", str(ROOT / "fixtures" / "quotes"), "--fast"],
                               cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(same.returncode, expected["gate_same_corpus"]["exit"], same.stdout)
 
-        moved = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        moved = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                                 "--folder", str(ROOT / "fixtures" / "quotes-imported"),
                                 "--fast", "--json"],
                                cwd=ROOT, capture_output=True, text=True)
@@ -194,7 +194,7 @@ class ReportAgreesWithTerminalTest(unittest.TestCase):
 
     def test_the_verdict_and_the_tolerance_are_the_same_in_both(self) -> None:
         state = ROOT / "tests" / ".trueline-agree"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
         # both guards have to be loosened: the demo's moved corpus breaks six questions one way
@@ -203,12 +203,12 @@ class ReportAgreesWithTerminalTest(unittest.TestCase):
         for extra, expected in (([], 1), (["--tolerance", "1.0", "--alpha", "0.001"], 0)):
             with self.subTest(args=extra):
                 html = Path(tempfile.mkdtemp(prefix="trueline-report-")) / "agree.html"
-                terminal = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+                terminal = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                                            "--folder", str(DEMO / "corpus-v2"), "--fast",
                                            "--report", str(html), *extra],
                                           cwd=ROOT, capture_output=True, text=True)
                 self.assertEqual(terminal.returncode, expected, terminal.stdout)
-                page = html.read_text()
+                page = html.read_text(encoding="utf-8")
                 said_failed = ">Failed<" in page
                 self.assertEqual(said_failed, expected == 1,
                                  "the page and the exit code disagree")
@@ -221,27 +221,27 @@ class ReportTest(unittest.TestCase):
 
     def test_a_failing_gate_writes_both_formats_with_the_cause_in_them(self) -> None:
         state = ROOT / "tests" / ".trueline-report"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
         html_path = ROOT / "tests" / ".report.html"
         md_path = ROOT / "tests" / ".report.md"
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                             "--folder", str(DEMO / "corpus-v2"), "--fast",
                             "--report", str(html_path)],
                            cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        html = html_path.read_text()
+        html = html_path.read_text(encoding="utf-8")
         self.assertIn("Failed", html)
         self.assertIn("near-duplicate dilution", html)
         self.assertIn("dedupe on ingest", html)
         self.assertIn("Paired test", html)
 
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                         "--folder", str(DEMO / "corpus-v2"), "--fast",
                         "--report", str(md_path)],
                        cwd=ROOT, capture_output=True, text=True)
-        md = md_path.read_text()
+        md = md_path.read_text(encoding="utf-8")
         self.assertIn("trueline gate: failed", md)
         self.assertIn("- cause:", md)
         self.assertIn("- fix:", md)
@@ -278,14 +278,14 @@ class McpServerTest(unittest.TestCase):
         from trueline_gate.mcp_server import trueline_gate as tool_gate
 
         state = ROOT / "tests" / ".trueline-mcp"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
         # the tool runs the CLI with these arguments; the CLI with the same arguments must
         # produce the same text, which is the claim "one code path" makes
         # full=False is the CLI's --fast, and the default is auto on both sides
         out = tool_gate(folder=str(DEMO / "corpus-v2"), state=str(state), full=False)
-        cli = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        cli = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                               "--folder", str(DEMO / "corpus-v2"), "--fast"],
                              cwd=ROOT, capture_output=True, text=True)
         def stable(text: str) -> list[str]:
@@ -301,10 +301,10 @@ class AnswersVerbTest(unittest.TestCase):
 
     def test_it_runs_without_a_model_and_says_so(self) -> None:
         state = ROOT / "tests" / ".trueline-answers"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "answers",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "answers",
                             "--folder", str(DEMO / "corpus-v1"), "--limit", "6"],
                            cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -314,7 +314,7 @@ class AnswersVerbTest(unittest.TestCase):
     def test_judging_without_a_model_refuses_with_the_variable_name(self) -> None:
         state = ROOT / "tests" / ".trueline-answers"
         env = {k: v for k, v in os.environ.items() if k != "TRUELINE_LLM_URL"}
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "answers",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "answers",
                             "--folder", str(DEMO / "corpus-v1"), "--limit", "2", "--judge"],
                            cwd=ROOT, capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 2, "a configuration error is not a verdict")
@@ -326,24 +326,24 @@ class ExternalRetrieverTest(unittest.TestCase):
 
     def test_a_perfect_retriever_passes_and_an_empty_one_fails(self) -> None:
         state = ROOT / "tests" / ".trueline-retriever"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
         # the passing half: the same retriever on both sides of the comparison must pass,
         # because nothing about the instrument changed
         passing_state = ROOT / "tests" / ".trueline-retriever-pass"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(passing_state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(passing_state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force",
                         "--retriever", "tests.fake_retriever:make_order"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
-        passing = subprocess.run([str(ROOT / "trueline"), "--state", str(passing_state), "gate",
+        passing = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(passing_state), "gate",
                                   "--folder", str(DEMO / "corpus-v1"), "--fast",
                                   "--retriever", "tests.fake_retriever:make_order"],
                                  cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(passing.returncode, 0, passing.stdout + passing.stderr)
         self.assertIn("recall@5", passing.stdout)
         # the same corpus through a retriever that returns nothing: the gate must notice
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                             "--folder", str(DEMO / "corpus-v1"), "--fast",
                             "--retriever", "tests.fake_retriever:make_empty"],
                            cwd=ROOT, capture_output=True, text=True)
@@ -352,10 +352,10 @@ class ExternalRetrieverTest(unittest.TestCase):
 
     def test_swapping_the_retriever_is_reported_as_a_change_of_instrument(self) -> None:
         state = ROOT / "tests" / ".trueline-retriever2"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                             "--folder", str(DEMO / "corpus-v1"), "--fast",
                             "--retriever", "tests.fake_retriever:make_empty"],
                            cwd=ROOT, capture_output=True, text=True)
@@ -378,10 +378,10 @@ class CoverageTest(unittest.TestCase):
                 f"The {unique} review covered the ledger and the invoice for item {i}. "
                 f"Handover notes followed.\n")
         state = root / ".trueline"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(notes)], check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
         questions = [json.loads(line) for line in
-                     (state / "questions.jsonl").read_text().splitlines() if line.strip()]
+                     (state / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
         sources = {s for q in questions for s in q.get("sources", [])}
         coverage = len(sources) / 200
         self.assertGreaterEqual(coverage, 0.40,
@@ -408,20 +408,20 @@ class NoteRemovedTest(unittest.TestCase):
         root = Path(tempfile.mkdtemp(prefix="trueline-removed-"))
         self._corpus(root)
         state = root / ".trueline"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(root / "notes")], check=True,
                        stdout=subprocess.DEVNULL, cwd=ROOT)
         questions = [json.loads(line) for line in
-                     (state / "questions.jsonl").read_text().splitlines() if line.strip()]
+                     (state / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
         target = next(q for q in questions if q["family"] == "lexical")
         source = target["sources"][0]
-        baseline = json.loads((state / "baseline.json").read_text())
+        baseline = json.loads((state / "baseline.json").read_text(encoding="utf-8"))
         path_by_id = {d["id"]: d["path"] for d in
                       (json.loads(line) for line in
-                       (state / "corpus" / "documents.jsonl").read_text().splitlines() if line.strip())}
+                       (state / "corpus" / "documents.jsonl").read_text(encoding="utf-8").splitlines() if line.strip())}
         (root / "notes" / path_by_id[source]).unlink()
 
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                             "--folder", str(root / "notes")], capture_output=True, text=True,
                            cwd=ROOT)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -433,20 +433,20 @@ class NoteRemovedTest(unittest.TestCase):
         root = Path(tempfile.mkdtemp(prefix="trueline-renamed-"))
         self._corpus(root)
         state = root / ".trueline"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(root / "notes")], check=True,
                        stdout=subprocess.DEVNULL, cwd=ROOT)
         questions = [json.loads(line) for line in
-                     (state / "questions.jsonl").read_text().splitlines() if line.strip()]
+                     (state / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
         target = next(q for q in questions if q["family"] == "lexical")
         source = target["sources"][0]
         path_by_id = {d["id"]: d["path"] for d in
                       (json.loads(line) for line in
-                       (state / "corpus" / "documents.jsonl").read_text().splitlines() if line.strip())}
+                       (state / "corpus" / "documents.jsonl").read_text(encoding="utf-8").splitlines() if line.strip())}
         old = root / "notes" / path_by_id[source]
         old.rename(old.with_name("renamed-" + old.name))
 
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(state), "gate",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "gate",
                             "--folder", str(root / "notes")], capture_output=True, text=True,
                            cwd=ROOT)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -458,11 +458,11 @@ class CountingAgreementTest(unittest.TestCase):
 
     def test_the_stored_answer_is_what_a_rescan_says(self) -> None:
         state = ROOT / "tests" / ".trueline-count"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
         questions = [json.loads(line) for line in
-                     (state / "questions.jsonl").read_text().splitlines() if line.strip()]
+                     (state / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
         counts = [q for q in questions if q["family"] == "counting"]
         self.assertTrue(counts, "the demo corpus should produce counting questions")
         from trueline_gate import counting
@@ -481,12 +481,12 @@ class LatencyGuardTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.state = ROOT / "tests" / ".trueline-latency"
-        subprocess.run([str(ROOT / "trueline"), "--state", str(cls.state), "init",
+        subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(cls.state), "init",
                         "--folder", str(DEMO / "corpus-v1"), "--force"],
                        check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
 
     def gate(self, *extra: str) -> tuple[int, str]:
-        r = subprocess.run([str(ROOT / "trueline"), "--state", str(self.state), "gate",
+        r = subprocess.run([sys.executable, str(ROOT / "trueline"), "--state", str(self.state), "gate",
                             "--folder", str(DEMO / "corpus-v1"), "--fast", *extra],
                            cwd=ROOT, capture_output=True, text=True)
         return r.returncode, r.stdout

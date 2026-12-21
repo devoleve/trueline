@@ -180,7 +180,7 @@ def load_from_ref(ref: str, state: Path = STATE) -> tuple[list[dict], dict]:
         raise SystemExit(f"--state must live inside the repository to read it from {ref}")
 
     def show(name: str) -> str:
-        r = subprocess.run(["git", "show", f"{ref}:{rel / name}"], capture_output=True, text=True)
+        r = subprocess.run(["git", "show", f"{ref}:{(rel / name).as_posix()}"], capture_output=True, text=True)
         if r.returncode != 0:
             detail = (r.stderr.strip().splitlines() or ["not found"])[-1]
             raise SystemExit(f"cannot read {rel / name} at {ref}: {detail}")

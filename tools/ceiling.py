@@ -37,7 +37,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TRUELINE = str(ROOT / "trueline")
+TRUELINE = [sys.executable, str(ROOT / "trueline")]
 K = 5
 
 
@@ -53,7 +53,7 @@ def _content(question: str) -> set[str]:
 
 def measure(folder: Path) -> dict:
     state = Path(tempfile.mkdtemp(prefix="trueline-ceiling-")) / "state"
-    r = subprocess.run([TRUELINE, "--state", str(state), "init", "--folder", str(folder)],
+    r = subprocess.run([*TRUELINE, "--state", str(state), "init", "--folder", str(folder)],
                        cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         raise SystemExit(f"{folder}: init failed\n{r.stdout}{r.stderr}")

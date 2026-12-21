@@ -11,16 +11,17 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TRUELINE = str(ROOT / "trueline")
+TRUELINE = [sys.executable, str(ROOT / "trueline")]
 
 
 def init(folder: Path, state: Path) -> subprocess.CompletedProcess:
-    return subprocess.run([TRUELINE, "--state", str(state), "init", "--folder", str(folder)],
+    return subprocess.run([*TRUELINE, "--state", str(state), "init", "--folder", str(folder)],
                           cwd=ROOT, capture_output=True, text=True)
 
 
@@ -98,7 +99,7 @@ class UndatedDocumentTest(unittest.TestCase):
         notes = self.corpus(root)
         state = root / "state"
         self.assertEqual(init(notes, state).returncode, 0)
-        r = subprocess.run([TRUELINE, "--state", str(state), "gate", "--folder", str(notes),
+        r = subprocess.run([*TRUELINE, "--state", str(state), "gate", "--folder", str(notes),
                             "--fast"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("1 document(s) carry no date of their own", r.stdout)

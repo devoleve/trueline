@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 DEMO = ROOT / "demo"
-TRUELINE = ROOT / "trueline"
+TRUELINE = [sys.executable, str(ROOT / "trueline")]
 
 # the commands are the point, so a slow or offline machine fails loudly rather than silently
 TIMEOUT = 300
@@ -70,8 +70,8 @@ class ReadmeNumbersTest(unittest.TestCase):
         run([sys.executable, str(cls.tmp / "make_demo.py")], cwd=cls.tmp)
         state = str(cls.tmp / "state")
         corpus = str(cls.tmp / "corpus-v1")
-        cls.init_out = run([str(TRUELINE), "--state", state, "init", "--folder", corpus, "--force"], cwd=ROOT)
-        cls.gate_out = run([str(TRUELINE), "--state", state, "gate", "--folder", corpus], cwd=ROOT)
+        cls.init_out = run([*TRUELINE, "--state", state, "init", "--folder", corpus, "--force"], cwd=ROOT)
+        cls.gate_out = run([*TRUELINE, "--state", state, "gate", "--folder", corpus], cwd=ROOT)
         cls.gap_out = run([sys.executable, "-m", "tools.show_gap"], cwd=ROOT)
 
     @classmethod

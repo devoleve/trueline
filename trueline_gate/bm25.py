@@ -82,7 +82,7 @@ class BM25:
     def search(self, query: str, k: int = 10) -> list[tuple[str, float]]:
         if _np is None:
             sc = self.scores(query)
-            return sorted(((i, s) for i, s in sc.items() if s > 0), key=lambda x: -x[1])[:k]
+            return sorted(((i, s) for i, s in sc.items() if s > 0), key=lambda x: -round(x[1], 9))[:k]
         # the same arithmetic as scores(), over the postings, one query term at a time
         acc = _np.zeros(len(self.ids), dtype="float64")
         touched = False
@@ -101,5 +101,5 @@ class BM25:
             return []
         # tie-break on document order, exactly as the pure path's stable sort does, so the
         # two paths cannot disagree about which documents fill the last places
-        order = _np.lexsort((nz, -acc[nz]))[:k]
+        order = _np.lexsort((nz, -_np.round(acc[nz], 9)))[:k]
         return [(self.ids[nz[j]], float(acc[nz[j]])) for j in order]

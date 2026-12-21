@@ -237,8 +237,8 @@ def generate(docs: list[dict], limit: int = 40, seed: str = "") -> list[dict]:
             terms = _terms(s)
             if len(terms) < 4:
                 continue
-            score = sum(math.log(1 + n / (1 + df.get(t, 0))) for t in set(terms)) / math.sqrt(len(terms))
-            if score > best_score:
+            score = sum(math.log(1 + n / (1 + df.get(t, 0))) for t in sorted(set(terms))) / math.sqrt(len(terms))
+            if score > best_score + 1e-9:
                 best, best_score = s, score
         if not best:
             continue
