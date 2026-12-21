@@ -11,6 +11,13 @@ fixtures. A figure whose corpus is not one of those does not belong here.
 
 The test matrix gains a `windows-latest` job on Python 3.11; acceptance stays on Ubuntu because it drives `make`. Making that job pass took four fixes that also matter outside CI. Tests and tools ran the extensionless `trueline` script directly, which Windows cannot execute, so they now run it through the interpreter. `git show` was handed a backslash path on Windows and found nothing, so the ref path is POSIX now. Ingest walked directories in filesystem order and wrote `documents.jsonl` with the OS line ending, and because the corpus digest is a hash of that file and the digest seeds question generation, the same corpus produced different questions on Windows; ingest now sorts the walk, normalizes line endings and paths, and writes LF on every OS. BM25 ordering and lexical sentence choice also round near-tied scores, so a different libm cannot flip a tie. No number in the README or the fixtures moved: the Ubuntu results are unchanged. #21.
 
+**Does an existing baseline still hold?** A baseline recorded before this change can report a
+different digest without a single note changing, because the digest is a hash of the file ingest
+writes and that file's order is now sorted rather than filesystem order. If `gate` says the corpus
+moved and lists no added or removed notes, that is this, not an edit: run `trueline init --force`
+once, in a commit of its own, and the numbers that follow are comparable again. A baseline created
+on 0.4.3 or later does not need it.
+
 ## 0.4.2
 
 ### A verdict when nothing was scored
