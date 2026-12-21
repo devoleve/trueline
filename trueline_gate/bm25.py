@@ -23,6 +23,7 @@ TOKEN = re.compile(r"[a-z0-9][a-z0-9'+#._-]*")
 # last word of every sentence used to be indexed as "forget." while the question asked for
 # "forget" and the two never matched. Measured on the demo corpus, 8.3% of tokens ended in
 # one. Only sentence punctuation is stripped; '+' in "c++" and '.' in "node.js" stay.
+# A throwaway change, to watch the contribution guard fire on a pull request.
 EDGE = ".,;:"
 
 
