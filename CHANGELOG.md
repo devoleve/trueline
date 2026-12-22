@@ -7,6 +7,12 @@ fixtures. A figure whose corpus is not one of those does not belong here.
 
 ## Unreleased
 
+### Portable IDs for nested notes
+
+Nested document IDs now use the same forward slashes as stored paths on every
+platform. Rebuild older Windows baselines with `trueline init --force` to refresh
+their IDs. Existing POSIX IDs are unchanged. #46.
+
 ### Invalid gate thresholds are configuration errors
 
 `gate` rejects non-finite tolerance, alpha and latency-factor values, and negative
