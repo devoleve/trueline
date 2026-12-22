@@ -14,6 +14,12 @@ tolerance or latency factors, before scoring. These invocations exit 2 with a
 diagnostic instead of emitting a false regression or invalid JSON; zero tolerance
 and report-only latency remain valid. #45.
 
+### Exclude files from a corpus
+
+`init`, `run`, `gate` and `answers` accept repeatable `--exclude` patterns on
+relative paths. Unmatched patterns produce a warning. A gate with different
+exclusions from its baseline stops before scoring. #20.
+
 ### What the gate costs, measured
 
 `docs/positioning.md` said the repo had no precision bench and therefore no precision figure.
