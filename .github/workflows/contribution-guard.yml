@@ -21,6 +21,10 @@ concurrency:
 
 jobs:
   contribution-guard:
+    # Only a pull request from outside this repository needs this check. A branch inside it is
+    # the maintainer's own work: it is reviewed and merged deliberately, so the guard stays out
+    # of the way and no auto-merge is switched on for it.
+    if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

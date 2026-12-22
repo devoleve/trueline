@@ -55,6 +55,15 @@ jobs:
             }
             const pull = await github.rest.pulls.get({ owner, repo, pull_number: issue_number });
 
+            // This workflow exists for pull requests from outside the repository. A head branch
+            // in this repository is the maintainer's own work: no welcome, no guard comment and
+            // no auto-merge, so the merge stays a decision rather than something this token does.
+            const fromFork = pull.data.head.repo.full_name !== `${owner}/${repo}`;
+            if (!fromFork) {
+              core.info('head branch is in this repository: leaving this pull request to the maintainer');
+              return;
+            }
+
             const GUARD = '<!-- trueline-guard -->';
             let body = '';
             try { body = fs.readFileSync(process.env.FINDINGS, 'utf8').trim(); } catch (e) {}
