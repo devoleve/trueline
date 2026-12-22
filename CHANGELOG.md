@@ -7,6 +7,13 @@ fixtures. A figure whose corpus is not one of those does not belong here.
 
 ## Unreleased
 
+### Invalid gate thresholds are configuration errors
+
+`gate` rejects non-finite tolerance, alpha and latency-factor values, and negative
+tolerance or latency factors, before scoring. These invocations exit 2 with a
+diagnostic instead of emitting a false regression or invalid JSON; zero tolerance
+and report-only latency remain valid. #45.
+
 ### Unsupported file extensions
 
 Ingestion now reports files it cannot read by extension and includes their total in the

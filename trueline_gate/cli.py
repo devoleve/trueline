@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -77,6 +78,15 @@ def cmd_run(a) -> int:
 
 
 def cmd_gate(a) -> int:
+    # Bad configuration is not a regression, and NaN/Infinity are not JSON numbers.
+    for flag, value in (("--tolerance", a.tolerance), ("--alpha", a.alpha),
+                        ("--latency-factor", a.latency_factor)):
+        if not math.isfinite(value):
+            raise SystemExit(f"{flag} must be finite")
+    if a.tolerance < 0:
+        raise SystemExit("--tolerance must be non-negative")
+    if a.latency_factor < 0:
+        raise SystemExit("--latency-factor must be non-negative")
     full = True if a.full else (False if a.fast else None)
     retriever = retrievers.load(a.retriever) if getattr(a, "retriever", None) else None
     g = regress.gate(a.folder, state=Path(a.state), k=a.k, tolerance=a.tolerance, full=full,
