@@ -33,7 +33,7 @@ def one_result(broken: int, recovered: int, delta: float, p: float, failed: bool
         "failed": failed,
         "failures": ["arm C: something"] if failed else [],
         "tolerance": 0.05,
-        "deltas": {"C": {"delta": delta}},
+        "deltas": {"C": {"before": 0.50, "after": round(0.50 + delta, 4), "delta": delta}},
         "paired": {"C": {"regressed": broken, "recovered": recovered, "p": p, "alpha": 0.05}},
         "explained_drift": [],
         "rename_note": "",
@@ -65,6 +65,7 @@ class MeasureTest(unittest.TestCase):
         row = precision.measure(one_result(broken=3, recovered=1, delta=-0.01, p=0.31, failed=False))
         self.assertEqual(row["broken"], 3)
         self.assertEqual(row["flips"], 3)
+        self.assertEqual(row["before"], 0.50)
         self.assertFalse(row["paired_only"])
         self.assertFalse(row["aggregate_only"])
         self.assertFalse(row["failed"])

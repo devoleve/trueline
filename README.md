@@ -175,11 +175,11 @@ Read this before you rely on it:
 - Counting questions are answered by **arithmetic** over the corpus, so when the corpus grows the counts move. The gate tells a count that moved because documents were added from one that moved for another reason, and only the second fails the build.
 - When it cannot name a mechanism it prints `cause unclear` and the checks it ran, rather than inventing one.
 - It says nothing about **latency, cost, or memory** except the median retrieval time it reports.
-- **False alarms and the blind spot are measured.** Over 40 corpora and 280 benign edits the
-  gate never failed a change that broke nothing, and a change that breaks one to four of 291
-  questions passes: the paired test needs five one-way flips before it can fail anything. Both
-  numbers, the guard-by-guard comparison and the raw records are in
-  [docs/precision.md](docs/precision.md).
+- **False alarms and the blind spot are measured.** Over 40 corpora and 240 benign edits, plus
+  40 untouched controls, no corpus produced a false alarm (0 of 40, 95% upper bound 8.8%), and a
+  change that breaks one to four of 291 questions passes: the paired test needs five one-way
+  flips before it can fail anything. Both numbers, the guard-by-guard comparison and the raw
+  records are in [docs/precision.md](docs/precision.md).
 - Sometimes the move is correct. Then you re-baseline on purpose with `init --force`, and the diff of the baseline is the record of what changed.
 - Where it sits next to existing tools, and what it will never catch, is in [docs/positioning.md](docs/positioning.md).
 

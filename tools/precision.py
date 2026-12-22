@@ -192,6 +192,8 @@ def measure(result: dict) -> dict:
         "flips": len(broken),
         "recovered": len(recovered),
         "explained": len(result["explained_drift"]),
+        "before": round(result["deltas"]["C"]["before"], 4),
+        "after": round(result["deltas"]["C"]["after"], 4),
         "drop": round(result["deltas"]["C"]["delta"], 4),
         "p": result["paired"]["C"]["p"],
         "lost": any("lost their source document" in f for f in failures),
@@ -239,6 +241,12 @@ def report(rows: dict[str, list[dict]], docs: int, replicates: int, seed_base: i
               f"{k / n:>6.0%} {f'{lo:.1%}-{hi:.1%}':>15} {broke:>7.1f} {flips:>6.1f} "
               f"{drops[len(drops) // 2]:>7.3f} "
               f"{ps[len(ps) // 2]:>6.3f}")
+    runs = {r["seed"]: r["before"] for group in rows.values() for r in group if "before" in r}
+    if runs:
+        values = sorted(runs.values())
+        print()
+        print(f"baseline recall@5 across the {len(values)} corpora: {values[0]:.3f} to "
+              f"{values[-1]:.3f}, median {values[len(values) // 2]:.3f}")
     print()
     for name, group in rows.items():
         fired = [r for r in group if r["failed"]]
@@ -374,23 +382,30 @@ def main() -> int:
     if a.json_path:
         out = Path(a.json_path)
         out.parent.mkdir(parents=True, exist_ok=True)
+        block = ("python -m tools.precision "
+                 f"--replicates {a.replicates} --docs {a.docs} --seed-base {a.seed_base} "
+                 f"--flood-sizes {a.flood_sizes} --flood-copies {a.flood_copies}")
+        blocks = [block]
         if a.append and out.exists():
             # A 40-replicate run on one vCPU takes minutes, so it is measured in blocks. Each
             # block writes the same file and the records are merged by seed, which keeps the
             # raw file exactly what one run would have written.
-            prior = json.loads(out.read_text(encoding="utf-8"))["rows"]
+            prior_doc = json.loads(out.read_text(encoding="utf-8"))
+            prior = prior_doc["rows"]
+            blocks = prior_doc.get("blocks", []) + [block]
             for name, group in rows.items():
                 merged = {r["seed"]: r for r in prior.get(name, [])}
                 merged.update({r["seed"]: r for r in group})
                 rows[name] = [merged[s] for s in sorted(merged)]
             seeds = sorted({r["seed"] for group in rows.values() for r in group})
         else:
-            seeds = [a.seed_base, a.seed_base + a.replicates - 1]
-        out.write_text(json.dumps({"command": "python -m tools.precision "
-                                              f"--replicates {a.replicates} --docs {a.docs} "
-                                              f"--seed-base {a.seed_base} "
-                                              f"--flood-sizes {a.flood_sizes} "
-                                              f"--flood-copies {a.flood_copies}",
+            seeds = list(range(a.seed_base, a.seed_base + a.replicates))
+        # The command that reproduces the whole file in one go, whether or not it was run in
+        # one go: the seeds are contiguous, so this is the same population.
+        one_go = ("python -m tools.precision "
+                  f"--replicates {len(seeds)} --docs {a.docs} --seed-base {seeds[0]} "
+                  f"--flood-sizes {a.flood_sizes} --flood-copies {a.flood_copies}")
+        out.write_text(json.dumps({"command": one_go, "blocks": blocks,
                                    "docs": a.docs, "seeds": seeds,
                                    "rows": rows}, indent=2) + "\n", encoding="utf-8")
         print(f"raw records: {out}")
