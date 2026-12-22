@@ -22,7 +22,7 @@ from collections import Counter
 from dataclasses import dataclass, asdict, field
 from datetime import date, datetime
 from fnmatch import fnmatchcase
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from .extract import SUFFIXES, extract
 
@@ -117,8 +117,8 @@ def source_for(rel: Path, meta: dict) -> str:
     return "note"
 
 
-def doc_id(rel: Path) -> str:
-    return "d" + hashlib.sha1(str(rel).encode("utf-8")).hexdigest()[:10]
+def doc_id(rel: PurePath) -> str:
+    return "d" + hashlib.sha1(rel.as_posix().encode("utf-8")).hexdigest()[:10]
 
 
 LEVEL_SOURCES = {

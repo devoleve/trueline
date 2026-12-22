@@ -67,14 +67,15 @@ def snapshot(folder: str | Path, state: Path = STATE, exclude=()) -> dict:
     if not folder.is_dir():
         raise SystemExit(f"not a folder: {folder}")
     out = state / "corpus"
-    manifest = _manifest(folder)
-    cached_manifest = state / "manifest.json"
+    files = _manifest(folder)
     patterns = sorted(set(exclude))
+    cached_manifest = state / "manifest.json"
     if (out / "documents.jsonl").exists() and cached_manifest.exists():
         try:
             cache = json.loads(cached_manifest.read_text(encoding="utf-8"))
-            if cache.get("files") == manifest and cache.get("exclude") == patterns:
-                unmatched = cache["unmatched_excludes"]
+            if (cache.get("path_format") == "posix" and cache.get("files") == files
+                    and cache.get("exclude") == patterns):
+                unmatched = cache.get("unmatched_excludes", [])
                 for pattern in unmatched:
                     print(f"warning: --exclude {pattern!r} matched no files", file=sys.stderr)
                 raw = (out / "documents.jsonl").read_bytes()
@@ -91,7 +92,7 @@ def snapshot(folder: str | Path, state: Path = STATE, exclude=()) -> dict:
     summary = ingest(folder, out, "L3", exclude=exclude)
     try:
         state.mkdir(parents=True, exist_ok=True)
-        cache = {"files": manifest, "exclude": patterns,
+        cache = {"path_format": "posix", "files": files, "exclude": patterns,
                  "unmatched_excludes": summary["unmatched_excludes"]}
         cached_manifest.write_text(json.dumps(cache), encoding="utf-8")
     except Exception:
