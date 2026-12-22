@@ -57,6 +57,13 @@ version, and 0.3.0 is what that cost: one number, two wheels, two different buil
 for a reader to tell which one they had. See
 [the troubleshooting note](#pip-install-trueline-installed-something-else).
 
+To leave out archives and drafts, pass `--exclude 'archive/*' --exclude '*/drafts/*'`
+to `init`, `run`, `gate` and `answers`. Quote the patterns so your shell leaves them
+intact. Matching is case-sensitive against the whole relative path with forward
+slashes. A star can span directories. Use the same set of patterns when gating
+the baseline. Unmatched patterns produce a warning and appear in
+`unmatched_excludes` in JSON output.
+
 ## What the numbers are, from runs in this repo
 
 Demo corpora, `python demo/make_demo.py`: 61 dated notes, then the same journal six weeks later after an import added 50 documents and deleted one.

@@ -602,5 +602,46 @@ class RuleTest(unittest.TestCase):
         self.assertGreaterEqual(len(measured), 3, "the measured rules are the point of the table")
 
 
+class ExcludeTest(unittest.TestCase):
+    def test_patterns_and_baseline_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state"
+            notes = Path(tmp) / "notes"
+            (notes / "archive").mkdir(parents=True)
+            (notes / "a.md").write_text("The retention is 121 days.", encoding="utf-8")
+            (notes / "archive/b.md").write_text("Obsolete retention.", encoding="utf-8")
+
+            def command(verb, *args):
+                return subprocess.run(
+                    [sys.executable, str(ROOT / "trueline"), "--state", str(state),
+                     verb, "--folder", str(notes), *args], capture_output=True, text=True)
+
+            flags = ["--exclude", "archive/*", "--exclude", "*/b.md", "--exclude", "typo/*"]
+            result = command("init", *flags)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = (state / "corpus/documents.jsonl").read_text(encoding="utf-8")
+            self.assertEqual(json.loads(rows)["path"], "a.md")
+            mismatch = command("gate", "--fast")
+            self.assertEqual(mismatch.returncode, 2)
+            self.assertIn("--exclude", mismatch.stderr)
+            for verb in ("gate", "answers"):
+                result = command(verb, "--json", "--exclude", "typo/*", *flags)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("matched no files", result.stderr)
+                self.assertEqual(json.loads(result.stdout)["unmatched_excludes"], ["typo/*"])
+
+    def test_filter_changes_invalidate_snapshot(self):
+        from trueline_gate.regress import snapshot
+
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = Path(tmp) / "notes"
+            notes.mkdir()
+            (notes / "a.md").write_text("A note.", encoding="utf-8")
+            state = Path(tmp) / "state"
+            self.assertEqual(len(snapshot(notes, state)["docs"]), 1)
+            self.assertEqual(snapshot(notes, state, exclude=["*.md"])["docs"], [])
+            self.assertEqual(len(snapshot(notes, state)["docs"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
