@@ -66,7 +66,7 @@ def snapshot(folder: str | Path, state: Path = STATE) -> dict:
     if not folder.is_dir():
         raise SystemExit(f"not a folder: {folder}")
     out = state / "corpus"
-    manifest = _manifest(folder)
+    manifest = {"path_format": "posix", "files": _manifest(folder)}
     cached_manifest = state / "manifest.json"
     if (out / "documents.jsonl").exists() and cached_manifest.exists():
         try:
