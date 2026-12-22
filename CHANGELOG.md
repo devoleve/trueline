@@ -14,6 +14,23 @@ tolerance or latency factors, before scoring. These invocations exit 2 with a
 diagnostic instead of emitting a false regression or invalid JSON; zero tolerance
 and report-only latency remain valid. #45.
 
+### What the gate costs, measured
+
+`docs/positioning.md` said the repo had no precision bench and therefore no precision figure.
+`tools/precision.py` is the bench: it builds a corpus per seed from `tools/make_wide`, applies
+one edit, gates it, and records whether the verdict was right. Over 40 corpora of 4,000 notes
+and 12 conditions (480 runs) it prints two numbers this repo did not have. Measured on a 1 vCPU
+AMD EPYC 9755 with Python 3.10.12, which `docs/precision.md` names; the verdicts are
+deterministic given a seed, so the machine moves the wall time and not the numbers.
+
+No false alarm in 280 benign edits across seven classes, from a rename to 400 added notes
+(0 of 280, Wilson upper bound 1.4%). A change that breaks one to four of 291 dev questions
+passes, 0 of 100; at five it fails, 40 of 40, which is where the paired test's arithmetic puts
+the step. Scored guard by guard on the same runs, the 5% aggregate threshold alone would have
+missed all 40 regressions in the 5-9 band and 20 of 44 in the 10-19 band. No behaviour changed:
+`tools/precision.py`, `docs/precision.md` and `results/precision-2026-12-23.json` are the
+measurement, and `--from-json` reprints the tables from the committed records.
+
 ### Unsupported file extensions
 
 Ingestion now reports files it cannot read by extension and includes their total in the

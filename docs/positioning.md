@@ -36,7 +36,7 @@ Two things, and neither is a moat:
 - **Answer quality.** No model runs, so nothing here judges whether an answer reads well. It judges whether the note that answers a question still reaches the top of the list, and whether a count is still a count.
 - **A corpus that is wrong.** If the note itself is wrong, the gate is happy. It tests retrieval against the record, not the record against the world.
 - **Scale.** 55 questions on 61 notes is a smoke test sized to run on every push. It is not a benchmark, and a one-question move on 26 dev questions is noise. At 10,000 documents the gate runs in 1.5 s cold and 1.3 s warm, but BM25 itself only scores 0.26 recall@5 there, so a regression has nowhere to fall from and the gate says so.
-- **False alarms.** This is the honest gap. The repo has no precision bench: a number would need a corpus and a set of benign edits large enough to measure, and there is not one here, so there is no precision figure rather than a figure without a script behind it.
+- **False alarms.** Measured rather than asserted since this page was written: 280 benign edits over 40 corpora, no failure, and the same runs price the blind spot, a change that breaks one to four of 291 questions passes and the aggregate guard alone would miss every regression under a 5% drop (`docs/precision.md`, `python -m tools.precision`). The corpus is synthetic and states its model, so the figure bounds that bench rather than every vault.
 
 ## Who should use it
 
