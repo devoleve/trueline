@@ -643,5 +643,30 @@ class ExcludeTest(unittest.TestCase):
             self.assertEqual(len(snapshot(notes, state)["docs"]), 1)
 
 
+class SnapshotCacheTest(unittest.TestCase):
+    """A second snapshot of an unchanged folder has to reuse the first parse.
+
+    The cache is what makes a gate affordable on a large corpus, and two pull
+    requests in a row have changed how its manifest is shaped, so the reuse is
+    asserted directly rather than inferred from a fast run.
+    """
+
+    def test_second_snapshot_reuses_the_first_parse(self) -> None:
+        from trueline_gate.regress import snapshot
+
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = Path(tmp) / "notes"
+            (notes / "sub").mkdir(parents=True)
+            (notes / "a.md").write_text("Retention is 121 days.\n", encoding="utf-8")
+            (notes / "sub" / "b.md").write_text("Backups run nightly.\n", encoding="utf-8")
+            state = Path(tmp) / "state"
+            first = snapshot(notes, state)
+            second = snapshot(notes, state)
+            self.assertFalse(first.get("reused"), "the first snapshot reported a cache hit")
+            self.assertTrue(second.get("reused"), "the second snapshot re-parsed an unchanged folder")
+            self.assertEqual(first["digest"], second["digest"])
+            self.assertEqual(len(first["docs"]), len(second["docs"]))
+
+
 if __name__ == "__main__":
     unittest.main()
