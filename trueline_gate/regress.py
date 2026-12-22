@@ -16,6 +16,7 @@ import math
 import re
 import shutil
 import statistics
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -54,7 +55,7 @@ def _manifest(folder: Path) -> dict[str, list[int]]:
     return out
 
 
-def snapshot(folder: str | Path, state: Path = STATE) -> dict:
+def snapshot(folder: str | Path, state: Path = STATE, exclude=()) -> dict:
     """Ingest the folder into state/corpus and return the documents plus a digest.
 
     If the folder is byte-for-byte the same as the last snapshot (same paths, sizes and
@@ -66,24 +67,34 @@ def snapshot(folder: str | Path, state: Path = STATE) -> dict:
     if not folder.is_dir():
         raise SystemExit(f"not a folder: {folder}")
     out = state / "corpus"
-    manifest = {"path_format": "posix", "files": _manifest(folder)}
+    files = _manifest(folder)
+    patterns = sorted(set(exclude))
     cached_manifest = state / "manifest.json"
     if (out / "documents.jsonl").exists() and cached_manifest.exists():
         try:
-            if json.loads(cached_manifest.read_text(encoding="utf-8")) == manifest:
+            cache = json.loads(cached_manifest.read_text(encoding="utf-8"))
+            if (cache.get("path_format") == "posix" and cache.get("files") == files
+                    and cache.get("exclude") == patterns):
+                unmatched = cache.get("unmatched_excludes", [])
+                for pattern in unmatched:
+                    print(f"warning: --exclude {pattern!r} matched no files", file=sys.stderr)
                 raw = (out / "documents.jsonl").read_bytes()
                 docs = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
                 return {"docs": docs, "dir": out, "digest": hashlib.sha256(raw).hexdigest()[:12],
-                        "summary": {"documents": len(docs), "reused": True}, "folder": str(folder),
+                        "summary": {"documents": len(docs), "reused": True,
+                                    "unmatched_excludes": unmatched}, "folder": str(folder),
                         "reused": True}
         except Exception:
             pass
     if out.exists():
         shutil.rmtree(out)
-    summary = ingest(folder, out, "L3")
+    cached_manifest.unlink(missing_ok=True)
+    summary = ingest(folder, out, "L3", exclude=exclude)
     try:
         state.mkdir(parents=True, exist_ok=True)
-        (state / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        cache = {"path_format": "posix", "files": files, "exclude": patterns,
+                 "unmatched_excludes": summary["unmatched_excludes"]}
+        cached_manifest.write_text(json.dumps(cache), encoding="utf-8")
     except Exception:
         pass
     raw = (out / "documents.jsonl").read_bytes()
@@ -244,14 +255,14 @@ def default_questions(docs: int) -> int:
 
 
 def init(folder: str, limit: int = 0, state: Path = STATE, force: bool = False,
-         full: bool = False, retriever=None, retriever_name: str = "bm25") -> dict:
+         full: bool = False, retriever=None, retriever_name: str = "bm25", exclude=()) -> dict:
     if full and not dense.available():
         raise SystemExit("--full needs an embedding backend: `pip install .[dense]`. Without one "
                          "the baseline would record a backend it never ran.")
     if (state / "baseline.json").exists() and not force:
         raise SystemExit(f"a baseline already exists in {state}: pass --force to replace it")
     state.mkdir(parents=True, exist_ok=True)
-    snap = snapshot(folder, state)
+    snap = snapshot(folder, state, exclude=exclude)
     if not snap["docs"]:
         raise SystemExit(f"no readable documents under {snap['folder']}: this reads Markdown, text, HTML, docx, PDF, source code and transcripts")
     if not limit:
@@ -273,6 +284,7 @@ def init(folder: str, limit: int = 0, state: Path = STATE, force: bool = False,
             scored[arm] = score(corpus, dev_qs, arm, K, index)
     baseline = {
         "created": datetime.now().isoformat(timespec="seconds"),
+        "exclude": sorted(set(exclude)),
         "folder": snap["folder"], "digest": snap["digest"], "docs": len(snap["docs"]),
         # a note with no date of its own never answers a recency question; recorded so a
         # thin recency family is explainable rather than mysterious
@@ -303,9 +315,9 @@ MORE_NOTES = ("For cross-note questions, state a subject in one note and discuss
               "then rebuild the baseline.")
 
 
-def run(folder: str, state: Path = STATE, k: int = K, full: bool = False) -> dict:
+def run(folder: str, state: Path = STATE, k: int = K, full: bool = False, exclude=()) -> dict:
     questions, baseline = load_questions(state), load_baseline(state)
-    snap = snapshot(folder, state)
+    snap = snapshot(folder, state, exclude=exclude)
     corpus = Corpus(snap["dir"])
     dev_qs = _dev(questions, baseline)
     results = {}
@@ -393,7 +405,7 @@ def _prescription(dev_qs: list[dict], fast: dict, corpus: Corpus, snap: dict) ->
 def gate(folder: str, state: Path = STATE, k: int = K, tolerance: float = TOLERANCE,
          full: bool | None = None, baseline_ref: str | None = None, sample: int = 0,
          alpha: float = ALPHA, latency_factor: float = 0.0, retriever=None,
-         retriever_name: str = "bm25") -> dict:
+         retriever_name: str = "bm25", exclude=()) -> dict:
     """Gate a folder against a stored baseline.
 
     `full=None` means auto: gate every arm the machine can actually run, which is the
@@ -408,13 +420,17 @@ def gate(folder: str, state: Path = STATE, k: int = K, tolerance: float = TOLERA
     else:
         questions, baseline = load_questions(state), load_baseline(state)
 
+    if sorted(set(exclude)) != baseline.get("exclude", []):
+        raise SystemExit(f"baseline --exclude patterns {baseline.get('exclude', [])!r} differ "
+                         f"from {sorted(set(exclude))!r}. Use the same patterns or rebuild the baseline.")
+
     # 8. a run at a different k than the baseline is not a comparison
     baseline_k = baseline.get("k")
     if baseline_k and int(baseline_k) != int(k):
         raise SystemExit(f"this baseline was scored at k={baseline_k}, so a run at k={k} is not a "
                          f"comparison. Drop --k, or re-init the baseline: `trueline init` always builds k=5.")
 
-    snap = snapshot(folder, state)
+    snap = snapshot(folder, state, exclude=exclude)
     corpus = Corpus(snap["dir"])
     dev_qs = _dev(questions, baseline)
     if sample and sample < 20:

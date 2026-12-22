@@ -21,6 +21,7 @@ import sys
 from collections import Counter
 from dataclasses import dataclass, asdict, field
 from datetime import date, datetime
+from fnmatch import fnmatchcase
 from pathlib import Path, PurePath
 
 from .extract import SUFFIXES, extract
@@ -127,7 +128,9 @@ LEVEL_SOURCES = {
 }
 
 
-def ingest(vault: Path, out: Path, level: str = "L3") -> dict:
+def ingest(vault: Path, out: Path, level: str = "L3", exclude=()) -> dict:
+    patterns = set(exclude)
+    unmatched = patterns.copy()
     allowed = LEVEL_SOURCES[level]
     docs: list[Doc] = []
     skipped: dict[str, list[str]] = {}
@@ -149,11 +152,15 @@ def ingest(vault: Path, out: Path, level: str = "L3") -> dict:
         dirs[:] = descend
         for name in sorted(files):
             p = Path(root) / name
+            rel = p.relative_to(vault)
+            matches = {pattern for pattern in patterns if fnmatchcase(rel.as_posix(), pattern)}
+            if matches:
+                unmatched.difference_update(matches)
+                continue
             suffix = p.suffix.lower()
             if suffix not in SUFFIXES:
                 unsupported[suffix or "(no extension)"] += 1
                 continue
-            rel = p.relative_to(vault)
             raw, status = extract(p)
             if status != "ok":
                 skipped.setdefault(status, []).append(rel.as_posix())
@@ -222,7 +229,9 @@ def ingest(vault: Path, out: Path, level: str = "L3") -> dict:
             print(f"skipped {count} files with extensions trueline does not read: {extensions}",
                   file=sys.stderr)
         skipped_counts["unsupported"] = count
-    return {"documents": len(docs), "out": str(out / "documents.jsonl"),
+    for pattern in sorted(unmatched):
+        print(f"warning: --exclude {pattern!r} matched no files", file=sys.stderr)
+    return {"unmatched_excludes": sorted(unmatched), "documents": len(docs), "out": str(out / "documents.jsonl"),
             "skipped": skipped_counts}
 
 

@@ -31,7 +31,7 @@ def _pct(v: float | None) -> str:
 def cmd_init(a) -> int:
     retriever = retrievers.load(a.retriever) if getattr(a, "retriever", None) else None
     res = regress.init(a.folder, limit=a.questions, state=Path(a.state), force=a.force, full=a.full,
-                       retriever=retriever, retriever_name=a.retriever or "bm25")
+                       retriever=retriever, retriever_name=a.retriever or "bm25", exclude=a.exclude)
     b, qs = res["baseline"], res["questions"]
     print(f"trueline init  {a.folder}")
     print(f"  {b['docs']} documents, {b['questions']} questions "
@@ -49,7 +49,7 @@ def cmd_init(a) -> int:
 
 
 def cmd_run(a) -> int:
-    r = regress.run(a.folder, state=Path(a.state), k=a.k, full=a.full)
+    r = regress.run(a.folder, state=Path(a.state), k=a.k, full=a.full, exclude=a.exclude)
     snap, base = r["snap"], r["baseline"]
     print(f"trueline run  {a.folder}")
     print(f"  {len(snap['docs'])} documents, {len(r['dev'])} dev questions "
@@ -92,7 +92,7 @@ def cmd_gate(a) -> int:
     g = regress.gate(a.folder, state=Path(a.state), k=a.k, tolerance=a.tolerance, full=full,
                      baseline_ref=a.baseline_ref, sample=a.sample, alpha=a.alpha,
                      latency_factor=a.latency_factor, retriever=retriever,
-                     retriever_name=a.retriever or "bm25")
+                     retriever_name=a.retriever or "bm25", exclude=a.exclude)
     snap, base = g["snap"], g["baseline"]
     if getattr(a, "report", None):
         from . import report
@@ -101,7 +101,8 @@ def cmd_gate(a) -> int:
         print(f"  report  {written}", file=sys.stderr if a.json else sys.stdout)
 
     if a.json:
-        print(json.dumps({"failed": g["failed"], "deltas": g["deltas"],
+        print(json.dumps({"unmatched_excludes": snap["summary"].get("unmatched_excludes", []),
+                          "failed": g["failed"], "deltas": g["deltas"],
                           "regressed": [d["id"] for d in g["diagnoses"]],
                           "causes": {k: len(v) for k, v in g["causes"].items()},
                           "paired": g["paired"], "alpha": g["alpha"], "latency": g["latency"],
@@ -219,7 +220,7 @@ def cmd_gate(a) -> int:
 def cmd_answers(a) -> int:
     """Answer-level metrics. Never part of the gate: the fast path stays keyless."""
     state = Path(a.state)
-    snap = regress.snapshot(a.folder, state)
+    snap = regress.snapshot(a.folder, state, exclude=a.exclude)
     if not snap["docs"]:
         raise SystemExit(f"no readable notes under {snap['folder']}")
     corpus = regress.Corpus(snap["dir"])
@@ -255,7 +256,8 @@ def cmd_answers(a) -> int:
             ]).strip().lower())
 
     if a.json:
-        print(json.dumps({"questions": len(rows), "refused": refused,
+        print(json.dumps({"unmatched_excludes": snap["summary"].get("unmatched_excludes", []),
+                          "questions": len(rows), "refused": refused,
                           "cited_the_gold_note": cited_gold, "answer_in_the_text": answer_in_text,
                           "judged": judged}, indent=2))
     else:
@@ -280,7 +282,7 @@ def cmd_explain(a) -> int:
         raise SystemExit(f"unknown question {a.question_id!r}" + (f"; did you mean {near[0]}?" if near else ""))
     q = questions[a.question_id]
     base = regress.load_baseline(state)
-    snap = regress.snapshot(a.folder, state)
+    snap = regress.snapshot(a.folder, state, exclude=base.get("exclude", []))
     corpus = regress.Corpus(snap["dir"])
     d = regress.diagnose(q, base, corpus, snap)
     was = base["per_question"].get(q["id"], {})
@@ -317,6 +319,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="verb", required=True)
 
     p = sub.add_parser("init", help="build questions, seal a split, store a baseline")
+    p.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
+                   help="skip relative paths matching a case-sensitive glob (repeatable)")
     p.add_argument("--folder", required=True)
     p.add_argument("--questions", type=int, default=0,
                    help="how many questions to build; 0 scales it with the corpus (40 up to a "
@@ -330,6 +334,8 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_init)
 
     p = sub.add_parser("run", help="the arms, the verdict, the prescription")
+    p.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
+                   help="skip relative paths matching a case-sensitive glob (repeatable)")
     p.add_argument("--folder", required=True)
     p.add_argument("--k", type=int, default=regress.K)
     p.add_argument("--full", action="store_true",
@@ -337,6 +343,8 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_run)
 
     p = sub.add_parser("gate", help="compare with the baseline, exit 1 on regression")
+    p.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
+                   help="skip relative paths matching a case-sensitive glob (repeatable)")
     p.add_argument("--folder", required=True)
     p.add_argument("--k", type=int, default=regress.K)
     p.add_argument("--tolerance", type=float, default=regress.TOLERANCE,
@@ -367,6 +375,8 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_gate)
 
     p = sub.add_parser("answers", help="answer-level metrics, opt-in and separate from the gate")
+    p.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
+                   help="skip relative paths matching a case-sensitive glob (repeatable)")
     p.add_argument("--folder", required=True, help="the folder to answer questions from")
     p.add_argument("--k", type=int, default=regress.K, help="how many documents to read per question")
     p.add_argument("--limit", type=int, default=40, help="how many dev questions to answer")
