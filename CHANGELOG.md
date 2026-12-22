@@ -27,8 +27,9 @@ No false alarm in 240 benign edits across six classes, from a rename to 400 adde
 40 untouched controls: 0 of 40 corpora, a 95% upper bound of 8.8%, counted at corpus level
 because the conditions share a corpus and are not independent. A change that breaks one to four
 of 291 dev questions passes, 0 of 100; at five it fails, 40 of 40, which is where the one-sided
-paired test's arithmetic puts the step. Scored guard by guard on the same runs, the 5% aggregate threshold alone would have
-missed all 40 regressions in the 5-9 band and 20 of 44 in the 10-19 band. No behaviour changed:
+paired test's arithmetic puts the step. Scored guard by guard on the same runs, the 5% aggregate
+threshold alone would have missed all 40 regressions in the 5-9 band and 20 of 44 in the 10-19
+band. No behaviour changed:
 `tools/precision.py`, `docs/precision.md` and `results/precision-2026-12-23.json` are the
 measurement, and `--from-json` reprints the tables from the committed records.
 

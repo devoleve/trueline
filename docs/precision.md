@@ -48,9 +48,9 @@ corpora in general. Two consequences for the numbers below, both stated rather t
 - The precision figure is **empirical, not structural**. A benign edit could displace a gold
   note, and among the 39 questions in the 2-4 band it would show up as a break. On these 280
   runs none did; that is a measurement, and the corpus does not guarantee it.
-- The 39 questions in the 2-4 band are the part of the set where one broken question is a real
-  signal rather than a coin flip among ties, which is what makes the detection curve below
-  meaningful at all.
+- The 39 questions in the 2-4 band are the part of the set where a break is unambiguous, rather
+  than a coin flip among ties, which is what lets the detection curve below be read as detection
+  rather than tie noise.
 
 ## What a benign edit is here
 
@@ -100,7 +100,7 @@ Every one of those is a counting question whose answer rose because 400 notes no
 thing being counted. The gate explains those as arithmetic and does not count them as
 regressions, which is what `explained_drift` exists for. No retrieval question moved: a 10%
 import of notes on new subjects displaced no gold note on any of the 40 corpora, including the
-39 questions per corpus whose name is shared by only a handful of notes.
+39 questions on seed 1000 whose name is shared by only a handful of notes.
 
 The `rename` runs also printed the rename note every time, so the path that follows content
 across a path change was exercised rather than skipped.
