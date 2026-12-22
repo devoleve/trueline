@@ -57,6 +57,38 @@ class GateTest(unittest.TestCase):
         self.assertEqual(self.gate("corpus-v2"), 1)
 
 
+    def gate_json(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(ROOT / "trueline"), "--state", str(self.state), "gate",
+             "--folder", str(DEMO / "corpus-v1"), "--fast", "--json", *args],
+            cwd=ROOT, capture_output=True, text=True)
+
+    def test_rejects_invalid_gate_thresholds_before_a_verdict(self) -> None:
+        invalid = [
+            ("--tolerance", "-1"),
+            ("--latency-factor", "-1"),
+        ] + [(flag, value)
+             for flag in ("--tolerance", "--alpha", "--latency-factor")
+             for value in ("nan", "inf", "-inf")]
+        for flag, value in invalid:
+            with self.subTest(flag=flag, value=value):
+                result = self.gate_json(f"{flag}={value}")
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(flag, result.stderr)
+
+    def test_zero_thresholds_keep_unchanged_corpus_passing(self) -> None:
+        def reject_nonfinite(value: str) -> None:
+            raise ValueError(f"non-finite JSON constant: {value}")
+
+        for flag in ("--tolerance", "--latency-factor"):
+            with self.subTest(flag=flag):
+                result = self.gate_json(flag, "0")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                verdict = json.loads(result.stdout, parse_constant=reject_nonfinite)
+                self.assertFalse(verdict["failed"])
+
+
 class SecondShapeTest(unittest.TestCase):
     """The gate has to work on a corpus it was not designed around, not just the demo."""
 
