@@ -1,6 +1,6 @@
 name: contribution-guard
 
-# The bar CONTRIBUTING.md states, checked on every pull request.
+# The bar CONTRIBUTING.md states, checked on every pull request from a fork.
 #
 # This workflow only reads: it compares strings and fails, and it uploads what it found as an
 # artifact. Posting that as a comment needs a write token, which a pull request from a fork
@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           head_repo="${{ github.event.pull_request.head.repo.full_name }}"
           if [ -z "$head_repo" ]; then
-            echo "::error::This pull request's head repository is gone, so its files cannot be read: the fork was deleted, renamed or made private. The guard cannot check the change without them. Reopen the pull request from a fork that still exists."
+            echo "::error::This pull request's head repository is gone or no longer readable, so its files cannot be read. The guard cannot check the change without them. Reopen the pull request from a fork that still exists."
             exit 1
           fi
           echo "head repository: $head_repo"
