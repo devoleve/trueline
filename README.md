@@ -282,7 +282,7 @@ without shell quotes. For example, for `--exclude 'archive/*' --exclude '*/draft
 A different set of patterns stops the action with exit code 2, even when
 `fail-on-regression` is false.
 
-`verdict` is `pass` or `fail`, and it is written even when the step fails, so you can comment on a pull request instead of only blocking it. The baseline is a file, and committing it is what makes the comparison mean anything.
+`verdict` is `pass`, `fail` or `error`, and it is written even when the step fails, so you can comment on a pull request instead of only blocking it. `error` means the gate could not run, which is not a regression: `exit-code` is `2` when the tool refuses a configuration (the `--exclude` patterns differ from the ones the baseline was built with, or the run's `k` differs from the baseline's), `3` when the base ref, or its `state/baseline.json`, is not in the checkout, and the tool's own exit code for anything else. The baseline is a file, and committing it is what makes the comparison mean anything.
 
 On a branch the checkout contains the corpus change, so a baseline the branch regenerated would compare the corpus against itself and pass, which is the tool failing in its primary use case. The baseline has to come from the branch the change is going into:
 

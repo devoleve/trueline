@@ -11,7 +11,7 @@ inputs:
     required: false
     default: "."
   exclude:
-    description: "One path pattern per line. Use the same patterns as trueline init --exclude."
+    description: "One path pattern per line. Use the same patterns as trueline init --exclude. Each line is taken literally, including any leading or trailing spaces; only a carriage return from a CRLF file is removed."
     required: false
     default: ""
   state:
@@ -48,10 +48,10 @@ outputs:
     description: "Path of the written report, empty when report was set to an empty string"
     value: ${{ steps.gate.outputs.report }}
   verdict:
-    description: "pass or fail"
+    description: "pass, fail, or error. error means the gate could not run, which is not a regression"
     value: ${{ steps.gate.outputs.verdict }}
   exit-code:
-    description: "The gate's exit code, 0 or 1"
+    description: "0 pass, 1 regression, 2 a configuration the tool refuses (the exclude patterns differ from the baseline's, or k differs), 3 the base ref or its baseline is not in the checkout, and the tool's own code for any other failure"
     value: ${{ steps.gate.outputs.exit-code }}
 
 runs:

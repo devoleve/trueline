@@ -12,6 +12,12 @@ fixtures. A figure whose corpus is not one of those does not belong here.
 The action now accepts an `exclude` input with one pattern per line. Use the same
 patterns as `trueline init --exclude` to check a baseline that omits files. #51.
 
+The action's `verdict` and `exit-code` outputs and the README now describe what the
+script writes: `verdict` is `pass`, `fail` or `error`, and `exit-code` is 0, 1, 2 for a
+configuration the tool refuses, 3 for a base ref or baseline missing from the checkout,
+and the tool's own code for anything else. The page documented exit 2 three lines above
+while saying the verdict was only pass or fail. #57.
+
 ### Portable IDs for nested notes
 
 Nested document IDs now use the same forward slashes as stored paths on every
