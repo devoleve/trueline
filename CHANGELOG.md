@@ -7,6 +7,11 @@ fixtures. A figure whose corpus is not one of those does not belong here.
 
 ## Unreleased
 
+### Exclusions in the GitHub Action
+
+The action now accepts an `exclude` input with one pattern per line. Use the same
+patterns as `trueline init --exclude` to check a baseline that omits files. #51.
+
 ### Portable IDs for nested notes
 
 Nested document IDs now use the same forward slashes as stored paths on every
