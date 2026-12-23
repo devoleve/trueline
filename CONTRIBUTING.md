@@ -108,10 +108,12 @@ Merges are merge commits, never squash, so your commit stays yours. If a change 
 number is stale, you will be asked to re-measure rather than have it fixed for you: the person
 who ran the command is the one who can say what it printed.
 
-Auto-merge is switched on for every pull request, and `contribution-guard` is one of the
-required checks. It posts one comment naming anything on the list above that the pull request is
-missing, and takes that comment back once nothing is missing. A pull request that passes every
-required check merges itself, so a red check is the only thing between a change and `main`.
+`contribution-guard` runs on pull requests from forks, and it is one of the required checks. It
+posts one comment naming anything on the list above that the pull request is missing, and takes
+that comment back once nothing is missing. Auto-merge is switched on for a pull request from a
+fork when it is ready for review, so for an outside change a red check is the only thing between
+it and `main`. A pull request from a branch inside this repository does not get auto-merge: it
+merges by hand, after the same required checks pass.
 
 A branch does not have to be up to date with `main` before it merges. That is deliberate: a
 pull request from a fork cannot be updated from this side, so requiring it stalls every outside

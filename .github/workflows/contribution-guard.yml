@@ -36,6 +36,16 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Check the head repository still exists
+        run: |
+          set -euo pipefail
+          head_repo="${{ github.event.pull_request.head.repo.full_name }}"
+          if [ -z "$head_repo" ]; then
+            echo "::error::This pull request's head repository is gone, so its files cannot be read: the fork was deleted, renamed or made private. The guard cannot check the change without them. Reopen the pull request from a fork that still exists."
+            exit 1
+          fi
+          echo "head repository: $head_repo"
+
       - name: Read what changed, without running it
         env:
           GH_TOKEN: ${{ github.token }}
