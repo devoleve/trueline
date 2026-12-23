@@ -10,6 +10,10 @@ inputs:
     description: "The notes or documents folder to index."
     required: false
     default: "."
+  exclude:
+    description: "One path pattern per line. Use the same patterns as trueline init --exclude."
+    required: false
+    default: ""
   state:
     description: "Where the baseline lives. Must be committed for the comparison to mean anything."
     required: false
@@ -57,6 +61,7 @@ runs:
       shell: bash
       env:
         INPUT_FOLDER: ${{ inputs.folder }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
         INPUT_STATE: ${{ inputs.state }}
         INPUT_TOLERANCE: ${{ inputs.tolerance }}
         INPUT_FULL: ${{ inputs.full }}

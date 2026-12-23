@@ -269,6 +269,19 @@ The baseline records the median retrieval time per question and every gate print
     fail-on-regression: "true"
 ```
 
+If you built the baseline with `--exclude`, use an action revision that supports
+`exclude` and add it under `with`. Give the same patterns, one per line,
+without shell quotes. For example, for `--exclude 'archive/*' --exclude '*/drafts/*'`:
+
+```yaml
+    exclude: |
+      archive/*
+      */drafts/*
+```
+
+A different set of patterns stops the action with exit code 2, even when
+`fail-on-regression` is false.
+
 `verdict` is `pass` or `fail`, and it is written even when the step fails, so you can comment on a pull request instead of only blocking it. The baseline is a file, and committing it is what makes the comparison mean anything.
 
 On a branch the checkout contains the corpus change, so a baseline the branch regenerated would compare the corpus against itself and pass, which is the tool failing in its primary use case. The baseline has to come from the branch the change is going into:

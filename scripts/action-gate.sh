@@ -3,6 +3,7 @@
 #
 # Inputs come in as environment variables:
 #   INPUT_FOLDER, INPUT_STATE, INPUT_TOLERANCE, INPUT_FULL, INPUT_FAIL_ON_REGRESSION
+#   INPUT_EXCLUDE (one pattern per line)
 #   INPUT_INSTALL  ("true" installs this action's package first)
 # Writes verdict and exit-code to $GITHUB_OUTPUT when it is set, and to stdout always.
 set -uo pipefail
@@ -33,6 +34,15 @@ if [ "$install" = "true" ]; then
 fi
 
 args=(--state "$state" gate --folder "$folder" --tolerance "$tolerance")
+# Keep globs, spaces and backslashes literal. The equals sign also lets a
+# pattern start with a dash without being parsed as another CLI option.
+while IFS= read -r pattern; do
+  pattern=${pattern%$'\r'}
+  if [ -n "$pattern" ]; then
+    args+=("--exclude=$pattern")
+  fi
+done <<< "${INPUT_EXCLUDE:-}"
+
 if [ "$full" = "true" ]; then
   args+=(--full)
 fi
